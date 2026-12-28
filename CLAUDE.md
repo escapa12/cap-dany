@@ -1,0 +1,10 @@
+# cap-dany
+Vite + Preact + TS, sense base de dades. Tot en català. Repo públic: cap broma privada ni cognom als bancs (van a «Coses nostres», localStorage de la pantalla).
+
+- `src/engine.ts`: totes les regles, pur (`act`, `tick`, `next`). Cada joc = passos `joc/pas`; `g.x` canvia a cada pas i invalida respostes velles. Tests a `engine.test.ts` (partides senceres amb 2, 3, 7 i 14).
+- `src/host.ts`: la pantalla és l'amfitriona (estat a localStorage, àudios a IndexedDB). `src/client.ts`: el mòbil, reenvia cada acció fins que l'amfitriona la confirma.
+- `src/net.ts`: Supabase Realtime broadcast (projecte de som-joves, sense taules). Un canal comú i un per mòbil. `?local` = BroadcastChannel entre pestanyes, per provar sense xarxa.
+- `src/audio.ts`: gravació → µ-law 16 kHz mono en trossos de 32 KB. El so només arrenca dins un toc (iOS).
+- `src/duels.tsx`: proves en directe. `Screen.tsx` / `Phone.tsx`: pantalles. Bancs a `src/bank/`.
+- Provar: `npm test`, `npm run build`, i `npx vite preview` amb `/?local#/pantalla` i altres pestanyes a `/?local#/CODI`.
+- Push a `main` = desplegament (GitHub Pages via Actions).

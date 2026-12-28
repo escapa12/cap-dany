@@ -1,0 +1,22 @@
+export type Pid = string;
+export interface Player { id: Pid; name: string; emoji: string; /** plays «Som joves» every day */ app: boolean; /** has a phone in the game (false = only a name) */ phone: boolean; team: number; pts: number }
+export interface Team { name: string; emoji: string; color: string; pts: number }
+export type GameId = 'majoria' | 'bomba' | 'duels' | 'imita' | 'reves' | 'excusa' | 'impostor' | 'porra';
+export interface Game {
+  k: GameId; /** round, from 0 */ r: number; n: number;
+  /** step inside the round; every game has its own */ st: string;
+  /** changes at every step: answers sent for an older step are dropped */ x: number;
+  /** host clock: when the step ends by itself */ end?: number;
+  ans: Record<Pid, any>; d: any;
+  /** points of this round, per team */ gain: number[];
+}
+/** What every phone sees. */
+export interface S {
+  code: string; players: Player[]; teams: Team[]; pres: Pid | null; phase: 'lobby' | 'menu' | 'game' | 'final';
+  g: Game | null; log: { k: GameId; pts: number[] }[]; /** connected phones */ on: Pid[];
+}
+export interface Own { words: string; questions: string; characters: string; situations: string }
+export interface Porra { at: number; code: string; q: string[]; by: { name: string; a: string[] }[] }
+/** What stays on the host device. */
+export interface H { used: Record<string, string[]>; own: Own; porra: Porra | null }
+export interface Full { s: S; h: H }

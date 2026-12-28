@@ -1,0 +1,75 @@
+// The host device (the screen everybody looks at) owns the game. State in localStorage, voice notes in IndexedDB: a reload loses nothing.
+import { chan, type Chan } from './net';
+import { act, newFull, tick, type Act } from './engine';
+import { decode } from './audio';
+import type { Full, Pid } from './types';
+
+const SAVE = 'capdany-host';
+export const saved = (): Full | null => { try { const f = JSON.parse(localStorage.getItem(SAVE) ?? 'null'); return f?.s?.code ? f : null; } catch { return null; } };
+export const forget = () => { localStorage.removeItem(SAVE); idb((s) => s.clear()).catch(() => {}); };
+const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPRSTUVXZ'[Math.floor(Math.random() * 21)]).join('');
+
+function idb<T>(fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  return new Promise((ok, ko) => {
+    const o = indexedDB.open('capdany', 1); o.onupgradeneeded = () => o.result.createObjectStore('clips'); o.onerror = () => ko(o.error);
+    o.onsuccess = () => { const q = fn(o.result.transaction('clips', 'readwrite').objectStore('clips')); q.onsuccess = () => { ok(q.result); o.result.close(); }; q.onerror = () => { ko(q.error); o.result.close(); }; };
+  });
+}
+
+export class Host {
+  full: Full; up = false; clash = false;
+  /** last live message of each player in a duel */ live: Record<Pid, any> = {};
+  private subs = new Set<() => void>();
+  private main: Chan; private lines = new Map<Pid, Chan>(); private seen = new Map<Pid, number>(); private done = new Map<Pid, string[]>();
+  private parts = new Map<string, string[]>(); private clips = new Map<string, Float32Array>();
+  private id = Math.random().toString(36).slice(2); private timer = 0; private last = 0; private ints: number[] = [];
+
+  constructor(f: Full | null) {
+    this.full = f ?? newFull(newCode()); this.save();
+    this.main = chan('cd-' + this.full.s.code, (m) => {
+      if (m.t === 'hi' && typeof m.pid === 'string') { this.beat(m.pid); this.line(m.pid); this.soon(); }
+      if (m.t === 's' && m.h !== this.id) { this.clash = true; this.draw(); }
+    }, (ok) => { this.up = ok; if (ok) this.push(); this.draw(); });
+    for (const p of this.full.s.players) if (p.phone) { this.line(p.id); if (this.full.s.on.includes(p.id)) this.beat(p.id); }
+    this.ints = [window.setInterval(() => this.set(tick(this.full, this.online(), Date.now())), 250), window.setInterval(() => this.push(), 5000)];
+  }
+  close() { this.ints.forEach(clearInterval); clearTimeout(this.timer); this.main.close(); this.lines.forEach((c) => c.close()); }
+  sub(f: () => void) { this.subs.add(f); return () => { this.subs.delete(f); }; }
+  private draw() { this.subs.forEach((f) => f()); }
+  private beat(p: Pid) { this.seen.set(p, Date.now()); }
+  private online() { const t = Date.now() - 25000; return this.full.s.players.filter((p) => p.phone && (this.seen.get(p.id) ?? 0) > t).map((p) => p.id); }
+  private save() { try { localStorage.setItem(SAVE, JSON.stringify(this.full)); } catch { /* full */ } }
+  private set(f: Full) { if (f === this.full) return; if (f.s.g?.x !== this.full.s.g?.x && f.s.g?.st !== 'r') this.live = {}; /* the result keeps the last picture */ this.full = f; this.save(); this.soon(); this.draw(); }
+  do(a: Act) { this.set(act(this.full, null, a, Date.now())); }
+
+  private push() { clearTimeout(this.timer); this.timer = 0; this.last = Date.now(); this.main.send({ t: 's', h: this.id, now: Date.now(), s: this.full.s }); }
+  /** at most one state every 200 ms, always ending with the newest */
+  private soon() { if (!this.timer) this.timer = window.setTimeout(() => this.push(), Math.max(0, 200 - (Date.now() - this.last))); }
+
+  private line(pid: Pid) {
+    if (this.lines.has(pid) || this.lines.size > 60) return;
+    const c = chan(`cd-${this.full.s.code}-${pid}`, (m) => {
+      this.beat(pid);
+      if (m.t === 'l') { this.live[pid] = m.d; this.draw(); return; }
+      if (m.t !== 'a' || typeof m.id !== 'string') return;
+      // answers are resent until acknowledged: do each one only once
+      const d = this.done.get(pid) ?? []; this.done.set(pid, d);
+      if (!d.includes(m.id)) { d.push(m.id); if (d.length > 60) d.shift(); if (m.a.t === 'part') this.part(pid, m.a); else this.set(act(this.full, pid, m.a, Date.now())); }
+      c.send({ t: 'ok', id: m.id });
+    });
+    this.lines.set(pid, c);
+  }
+  private part(pid: Pid, a: { x: number; k: string; i: number; n: number; b: string }) {
+    if (a.n > 20 || a.b.length > 60000) return;
+    const key = pid + a.k, l = this.parts.get(key) ?? []; this.parts.set(key, l); l[a.i] = a.b;
+    if (l.filter(Boolean).length < a.n) return;
+    this.parts.delete(key); const txt = l.join(''), id = a.x + '-' + pid;
+    this.clips.set(id, decode(txt)); idb((s) => s.put(txt, id)).catch(() => {});
+    this.set(act(this.full, pid, { t: 'ans', x: a.x, v: 1 }, Date.now()));
+  }
+  /** x = step in which it was recorded */
+  async clip(x: number, pid: Pid): Promise<Float32Array | null> {
+    const id = x + '-' + pid, c = this.clips.get(id); if (c) return c;
+    try { const t = await idb((s) => s.get(id)); return t ? decode(t as string) : null; } catch { return null; }
+  }
+}
