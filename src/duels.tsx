@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { S, Pid } from './types';
 import { DUELS, LEAD } from './engine';
 import { sfx, unlock } from './audio';
-import { pl, tcol, useTick } from './ui';
+import { Face, pl, tcol, useTick } from './ui';
 
 export const rng = (seed: number) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export const W = 100, HH = 130, R0 = 4;
@@ -90,7 +90,7 @@ export function Watch({ s, pid, l, now }: { s: S; pid: Pid; l: any; now: () => n
   const n = l?.n ?? 0, bar = (v: number, big: string) => <div class="wbar"><div><i style={{ height: Math.min(100, v * 100) + '%' }} /></div><b>{big}</b></div>;
   return (
     <div class="card watch" style={tcol(s, p?.team)}>
-      <h3>{p?.emoji} {p?.name}</h3>
+      <h3><Face p={p} big /> {p?.name}</h3>
       {d.game === 'raims' && bar(n / 12, '🍇 '.repeat(1) + n + '/12')}
       {d.game === 'cava' && bar(n / 90, '🍾 ' + n)}
       {d.game === 'tempo' && bar(n / 8, '🥁 ' + n + '/8')}

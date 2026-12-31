@@ -1,5 +1,5 @@
 export type Pid = string;
-export interface Player { id: Pid; name: string; emoji: string; /** plays «Som joves» every day */ app: boolean; /** has a phone in the game (false = only a name) */ phone: boolean; team: number; pts: number }
+export interface Player { id: Pid; name: string; emoji: string; /** plays «Som joves» every day */ app: boolean; /** has a phone in the game (false = only a name) */ phone: boolean; team: number; pts: number; /** version of the face, if there is one */ fv?: number }
 export interface Team { name: string; emoji: string; color: string; pts: number }
 export type GameId = 'majoria' | 'bomba' | 'duels' | 'imita' | 'reves' | 'excusa' | 'impostor' | 'porra';
 export interface Game {
@@ -13,10 +13,10 @@ export interface Game {
 /** What every phone sees. */
 export interface S {
   code: string; players: Player[]; teams: Team[]; pres: Pid | null; phase: 'lobby' | 'menu' | 'game' | 'final';
-  g: Game | null; log: { k: GameId; pts: number[] }[]; /** connected phones */ on: Pid[];
+  g: Game | null; log: { k: GameId; pts: number[] }[]; /** connected phones */ on: Pid[]; /** names to pick when joining */ guests?: string[]; /** teams are made: they can choose their name */ mixed?: boolean;
 }
-export interface Own { words: string; questions: string; characters: string; situations: string }
+export interface Own { words: string; questions: string; characters: string; situations: string; /** «Name (nickname in Som joves)», one per line */ guests?: string }
 export interface Porra { at: number; code: string; q: string[]; by: { name: string; a: string[] }[] }
 /** What stays on the host device. */
-export interface H { used: Record<string, string[]>; own: Own; porra: Porra | null }
+export interface H { used: Record<string, string[]>; own: Own; porra: Porra | null; /** by player */ faces?: Record<Pid, string>; /** by nickname in Som joves */ app?: Record<string, string> }
 export interface Full { s: S; h: H }

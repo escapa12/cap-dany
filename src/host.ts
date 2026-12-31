@@ -2,6 +2,7 @@
 import { chan, type Chan } from './net';
 import { act, newFull, tick, type Act } from './engine';
 import { decode } from './audio';
+import { setFace } from './faces';
 import type { Full, Pid } from './types';
 
 const SAVE = 'capdany-host';
@@ -25,7 +26,7 @@ export class Host {
   private id = Math.random().toString(36).slice(2); private timer = 0; private last = 0; private ints: number[] = [];
 
   constructor(f: Full | null) {
-    this.full = f ?? newFull(newCode()); this.save();
+    this.full = f ?? newFull(newCode()); this.save(); this.faces();
     this.main = chan('cd-' + this.full.s.code, (m) => {
       if (m.t === 'hi' && typeof m.pid === 'string') { this.beat(m.pid); this.line(m.pid); this.soon(); }
       if (m.t === 's' && m.h !== this.id) { this.clash = true; this.draw(); }
@@ -39,7 +40,8 @@ export class Host {
   private beat(p: Pid) { this.seen.set(p, Date.now()); }
   private online() { const t = Date.now() - 25000; return this.full.s.players.filter((p) => p.phone && (this.seen.get(p.id) ?? 0) > t).map((p) => p.id); }
   private save() { try { localStorage.setItem(SAVE, JSON.stringify(this.full)); } catch { /* full */ } }
-  private set(f: Full) { if (f === this.full) return; if (f.s.g?.x !== this.full.s.g?.x && f.s.g?.st !== 'r') this.live = {}; /* the result keeps the last picture */ this.full = f; this.save(); this.soon(); this.draw(); }
+  private set(f: Full) { if (f === this.full) return; if (f.s.g?.x !== this.full.s.g?.x && f.s.g?.st !== 'r') this.live = {}; /* the result keeps the last picture */ this.full = f; this.faces(); this.save(); this.soon(); this.draw(); }
+  private faces() { for (const p of this.full.s.players) { const d = this.full.h.faces?.[p.id]; if (d && p.fv) setFace(p.id, p.fv, d); } }
   do(a: Act) { this.set(act(this.full, null, a, Date.now())); }
 
   private push() { clearTimeout(this.timer); this.timer = 0; this.last = Date.now(); this.main.send({ t: 's', h: this.id, now: Date.now(), s: this.full.s }); }
@@ -51,6 +53,7 @@ export class Host {
     const c = chan(`cd-${this.full.s.code}-${pid}`, (m) => {
       this.beat(pid);
       if (m.t === 'l') { this.live[pid] = m.d; this.draw(); return; }
+      if (m.t === 'want' && Array.isArray(m.ids)) { for (const id of m.ids.slice(0, 40)) { const p = this.full.s.players.find((x) => x.id === id), d = this.full.h.faces?.[id]; if (p?.fv && d) c.send({ t: 'f', id, v: p.fv, d }); } return; }
       if (m.t !== 'a' || typeof m.id !== 'string') return;
       // answers are resent until acknowledged: do each one only once
       const d = this.done.get(pid) ?? []; this.done.set(pid, d);

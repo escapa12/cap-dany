@@ -44,3 +44,6 @@ i { font-style: normal; } table { border-collapse: collapse; } td, th { padding:
 @media (min-width: 900px) { .screen { font-size: 1.2rem; } .screen h1 { font-size: 2.9rem; } .screen h2 { font-size: 1.7rem; } .screen .huge { font-size: 8rem; } }
 @media (max-width: 760px) { .lobby { grid-template-columns: 1fr; } .qr { width: 13rem; } .screen .scores { order: 3; width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .pulse, .speaker.on { animation: none; } }
+.face { height: 1.6em; width: auto; vertical-align: middle; flex: none; } .face.big { height: 2.2em; } .face.round { border-radius: 50%; } .phone .stack > .face.big { height: 6rem; } .chip .face { margin: -.25rem 0; } .star { display: inline-flex; align-items: center; gap: .4rem; margin: 0 .6rem; } .star .face.big { height: 4em; } .watch .face.big { height: 2.6em; }
+.crop { width: 15rem; height: 15rem; border-radius: 50%; touch-action: none; border: 3px solid var(--gold); } input[type=range] { padding: 0; accent-color: var(--gold); } summary { cursor: pointer; font-weight: 700; padding: .3rem 0; } details > :not(summary) { margin-top: .6rem; } label.btn { flex-direction: row; cursor: pointer; } .picks button:disabled { opacity: .4; } .bars .face { margin: -.3rem 0; }
+.team .row { gap: .2rem; } .team input { font-size: .95em; }

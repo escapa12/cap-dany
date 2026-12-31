@@ -1,41 +1,59 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Client, me0, saveMe } from './client';
-import { best, DUELS, GAMES, ranking, type Act } from './engine';
+import { best, DUELS, GAMES, norm, ranking, type Act } from './engine';
 import { encode, play, record, reversed, unlock, type Rec } from './audio';
-import { Chip, Clock, Controls, Menu, pl, Scores, tcol, TeamsEdit, useSub } from './ui';
+import { Chip, Clock, Face, Controls, Menu, pl, Scores, tcol, TeamsEdit, useSub } from './ui';
 import { Play } from './duels';
 import { PORRA } from './bank/altres';
-import type { S } from './types';
+import { loadPhoto } from './faces';
+import type { Player, S } from './types';
 
 const FACES = '🍾 🍇 🥳 🤕 🦄 🐗 🐙 🦑 🐸 🦥 🐔 🦩 🧀 🥓 🌶️ 🍆 🍑 🥑 🤡 👽 🤖 🧟 🧛 👻 💩 🗿 🪩 🚜'.split(' ');
 export function Phone({ code }: { code: string }) {
   const c = useMemo(() => new Client(code), [code]); useEffect(() => () => c.close(), [c]); useSub(c);
-  const s = c.s, me = s && pl(s, c.pid), [edit, setEdit] = useState(false), [ctl, setCtl] = useState(false);
+  const s = c.s, me = s && pl(s, c.pid), [edit, setEdit] = useState(false), [ctl, setCtl] = useState(false), [fail, setFail] = useState(false);
   const act = (a: Act) => { unlock(); void c.send(a); };
   if (!s) return <main class="page narrow stack mid"><div class="logo pulse">🍾</div><h1>Sala {code}</h1><p>{c.up ? 'Buscant la sala… La pantalla de tots ha d\'estar oberta.' : 'Connectant…'}</p><a class="btn ghost" href="#/">Canviar de codi</a></main>;
-  if (!me || edit) return <Join code={code} busy={c.pending > 0} onJoin={(m) => { saveMe(m); unlock(); c.send({ t: 'join', ...m }).then(() => setEdit(false)); }} />;
+  if (!me || edit) return <Join s={s} pid={c.pid} code={code} busy={c.pending > 0} fail={fail && !me} onBack={me ? () => setEdit(false) : undefined} onJoin={(m) => { saveMe(m); unlock(); setFail(false); c.send({ t: 'join', ...m }).then(() => { setEdit(false); setTimeout(() => setFail(true), 1500); }); }} />;
   const pres = s.pres === c.pid, t = s.teams[me.team], g = s.g;
   return (
     <main class="page narrow phone" style={tcol(s, me.team)}>
-      <header><button class="chip me" onClick={() => setEdit(true)}><i>{me.emoji}</i>{me.name}</button><span class="tc grow">{t?.emoji} {t?.name} · <b>{t?.pts}</b></span>{pres && <button class={'btn sq' + (ctl ? ' main' : ' ghost')} aria-label="Comandament" onClick={() => setCtl(!ctl)}>👑</button>}</header>
+      <header><button class="chip me" onClick={() => setEdit(true)}><Face p={me} />{me.name}</button><span class="tc grow">{(s.mixed || s.phase !== 'lobby') && <>{t?.emoji} {t?.name} · <b>{t?.pts}</b></>}</span>{pres && <button class={'btn sq' + (ctl ? ' main' : ' ghost')} aria-label="Comandament" onClick={() => setCtl(!ctl)}>👑</button>}</header>
       {(c.lost || !c.up) && <div class="warn card">Sense connexió amb la pantalla. Reconnectant…</div>}
       <section class="body stack">
         {pres && ctl && !g && s.phase !== 'game' ? (s.phase === 'lobby' ? <><TeamsEdit s={s} act={act} /><button class="btn main" onClick={() => act({ t: 'ctl', c: 'menu' })}>Comencem ▶</button></> : <Menu s={s} act={act} />)
           : g ? <Step key={g.x} c={c} s={s} act={act} />
           : s.phase === 'final' ? <div class="stack mid"><div class="logo">🏆</div><h1>{ranking(s)[0].i === me.team ? 'Heu guanyat!' : 'No heu guanyat, però heu sopat.'}</h1><Scores s={s} /><p>Has fet {me.pts} {me.pts === 1 ? 'punt' : 'punts'}. Posició {best(s).findIndex((p) => p.pts === me.pts) + 1} de {best(s).length}.</p></div>
-          : <div class="stack mid"><div class="logo">{t?.emoji}</div><h1>Ets de l'equip<br />{t?.name}</h1><div class="chips mid">{s.players.filter((p) => p.team === me.team).map((p) => <Chip s={s} p={p} />)}</div><p>{s.phase === 'menu' ? 'Ara es tria el joc. Mira la pantalla.' : 'Esperant la gent.'}</p>{pres && <p class="card">👑 Portes el comandament: toca la corona per triar jocs i passar de pantalla.</p>}</div>}
+          : <div class="stack mid">{s.mixed ? <><div class="logo">{t?.emoji}</div><h1>Ets de l'equip<br />{t?.name}</h1></> : <h1>Ja hi ets, {me.name}!</h1>}<Photo me={me} act={act} />{s.mixed && <TeamName key={me.team} s={s} me={me} act={act} />}{s.mixed && <div class="chips mid">{s.players.filter((p) => p.team === me.team).map((p) => <Chip s={s} p={p} />)}</div>}<p>{s.phase === 'menu' ? 'Ara es tria el joc. Mira la pantalla.' : s.mixed ? 'Quan tothom estigui a punt, comencem.' : 'Esperant la gent. Els equips es faran a sorts.'}</p>{pres && <p class="card">👑 Portes el comandament: toca la corona per triar jocs i passar de pantalla.</p>}</div>}
       </section>
       {pres && g && !(g.k === 'duels' && g.st === 'play' && g.d.champs.includes(c.pid)) && <Controls s={s} act={act} />}
     </main>
   );
 }
-function Join({ code, busy, onJoin }: { code: string; busy: boolean; onJoin: (m: { name: string; emoji: string; app: boolean }) => void }) {
-  const [m, set] = useState(() => { const x = me0(); return { ...x, emoji: x.emoji || FACES[Math.floor(Math.random() * FACES.length)] }; });
-  return <main class="page narrow"><form class="stack" onSubmit={(e) => { e.preventDefault(); if (m.name.trim()) onJoin(m); }}><div class="logo mid">{m.emoji}</div><h1 class="mid">Sala {code}</h1>
-    <label>Com et diuen?<input value={m.name} maxLength={16} autoComplete="off" onInput={(e) => set({ ...m, name: e.currentTarget.value })} placeholder="El nom que cridaran" /></label>
-    <div class="faces">{FACES.map((f) => <button type="button" class={f === m.emoji ? 'on' : ''} onClick={() => set({ ...m, emoji: f })}>{f}</button>)}</div>
-    <label class="check"><input type="checkbox" checked={m.app} onChange={(e) => set({ ...m, app: e.currentTarget.checked })} />Soc a l'app dels col·legues (serveix per equilibrar els equips)</label>
-    <button class="btn main xl" disabled={busy || !m.name.trim()}>{busy ? 'Entrant…' : 'Entrar'}</button></form></main>;
+function Join({ s, pid, code, busy, fail, onJoin, onBack }: { s: S; pid: string; code: string; busy: boolean; fail: boolean; onJoin: (m: { name: string; emoji: string }) => void; onBack?: () => void }) {
+  const [m, set] = useState(() => { const x = me0(); return { ...x, emoji: x.emoji || FACES[Math.floor(Math.random() * FACES.length)] }; }), [other, setOther] = useState(false);
+  const list = s.guests ?? [], by = (n: string) => s.players.find((p) => norm(p.name) === norm(n)), free = list.length > 0 && !other;
+  return <main class="page narrow"><form class="stack" onSubmit={(e) => { e.preventDefault(); if (m.name.trim()) onJoin(m); }}><h1 class="mid">Sala {code}</h1>
+    {free ? <><h2 class="mid">Qui ets?</h2><div class="picks">{list.map((n) => { const p = by(n), taken = !!p && p.id !== pid && p.phone && s.on.includes(p.id); return <button type="button" disabled={taken} class={norm(m.name) === norm(n) ? 'on' : ''} onClick={() => set({ ...m, name: n })}>{n}{taken && <small> ja hi és</small>}</button>; })}</div><button type="button" class="btn ghost" onClick={() => setOther(true)}>No surto a la llista</button></>
+      : <label>Com et diuen?<input value={m.name} maxLength={16} autoComplete="off" onInput={(e) => set({ ...m, name: e.currentTarget.value })} placeholder="El nom que cridaran" /></label>}
+    <details><summary>Emoji, si no poses foto: {m.emoji}</summary><div class="faces">{FACES.map((f) => <button type="button" class={f === m.emoji ? 'on' : ''} onClick={() => set({ ...m, emoji: f })}>{f}</button>)}</div></details>
+    {fail && <p class="warn card">Aquest nom ja el fa servir algú que està connectat. Tria'n un altre.</p>}
+    <button class="btn main xl" disabled={busy || !m.name.trim() || (free && !list.some((n) => norm(n) === norm(m.name)))}>{busy ? 'Entrant…' : onBack ? 'Desar' : 'Entrar'}</button>{onBack && <button type="button" class="btn ghost" onClick={onBack}>Tornar</button>}</form></main>;
+}
+/** Photo of the player: choose, move, zoom, send. Stays on the host device. */
+function Photo({ me, act }: { me: Player; act: (a: Act) => void }) {
+  const [im, setIm] = useState<HTMLImageElement | null>(null), [z, setZ] = useState(1.3), [o, setO] = useState({ x: 0, y: 0 }), [err, setErr] = useState(false), cv = useRef<HTMLCanvasElement>(null), g = useRef<{ x: number; y: number } | null>(null);
+  const N = 160, paint = () => { const c = cv.current; if (!c || !im) return; const k = (N / Math.min(im.width, im.height)) * z, w = im.width * k, h = im.height * k, mx = (w - N) / 2, my = (h - N) / 2, x = Math.max(-mx, Math.min(mx, o.x)), y = Math.max(-my, Math.min(my, o.y)); c.getContext('2d')!.drawImage(im, (N - w) / 2 + x, (N - h) / 2 + y, w, h); };
+  useEffect(paint, [im, z, o]);
+  const pick = async (e: any) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (!f) return; try { setIm(await loadPhoto(f)); setO({ x: 0, y: 0 }); setZ(1.3); setErr(false); } catch { setErr(true); } };
+  if (im) return <div class="card stack mid"><b>Arrossega i amplia fins que la cara ompli el cercle</b><canvas ref={cv} class="crop" width={N} height={N} onPointerDown={(e) => { (e.currentTarget as any).setPointerCapture(e.pointerId); g.current = { x: e.clientX, y: e.clientY }; }} onPointerMove={(e) => { if (!g.current) return; const k = N / e.currentTarget.getBoundingClientRect().width, dx = (e.clientX - g.current.x) * k, dy = (e.clientY - g.current.y) * k; g.current = { x: e.clientX, y: e.clientY }; setO((v) => ({ x: v.x + dx, y: v.y + dy })); }} onPointerUp={() => { g.current = null; }} />
+    <input type="range" min="1" max="5" step="0.05" value={z} aria-label="Ampliar" onInput={(e) => setZ(Number(e.currentTarget.value))} /><div class="row"><button class="btn" onClick={() => setIm(null)}>Cancel·lar</button><button class="btn main" onClick={() => { act({ t: 'face', d: cv.current!.toDataURL('image/jpeg', 0.8) }); setIm(null); }}>Aquesta és bona</button></div></div>;
+  return <div class="stack mid tight"><Face p={me} big /><label class={'btn' + (me.fv ? ' ghost' : ' main')}>📸 {me.fv ? 'Canviar la foto' : 'Posa la teva cara'}<input type="file" accept="image/*" capture="user" hidden onChange={pick} /></label><label class="btn ghost">Triar-la de la galeria<input type="file" accept="image/*" hidden onChange={pick} /></label>{err && <p class="warn card">No puc obrir aquesta imatge. Prova'n una altra.</p>}</div>;
+}
+const TE = '🍾 🍇 🥳 🤕 🔥 🦄 🐗 🐙 🦥 🐔 🧀 🌶️ 🍆 🍑 👽 💀 👑 🚜'.split(' ');
+function TeamName({ s, me, act }: { s: S; me: Player; act: (a: Act) => void }) {
+  const t = s.teams[me.team], [n, set] = useState(''), [e, setE] = useState(t.emoji);
+  return <form class="card stack" onSubmit={(ev) => { ev.preventDefault(); if (n.trim()) { act({ t: 'team', name: n, emoji: e }); set(''); } }}><b>Trieu el nom de l'equip</b><input value={n} maxLength={22} placeholder={t.name} aria-label="Nom de l'equip" onInput={(x) => set(x.currentTarget.value)} /><div class="faces">{TE.map((f) => <button type="button" class={f === e ? 'on' : ''} onClick={() => setE(f)}>{f}</button>)}</div><button class="btn main" disabled={!n.trim()}>Batejar l'equip</button><small>Ho pot canviar qualsevol de l'equip. Mana l'últim.</small></form>;
 }
 
 const Wait = ({ e, t, p }: { e: string; t: string; p?: string }) => <div class="stack mid wait"><div class="logo">{e}</div><h1>{t}</h1>{p && <p>{p}</p>}</div>;
@@ -45,7 +63,7 @@ function Step({ c, s, act }: { c: Client; s: S; act: (a: Act) => void }) {
   const [mine, setMine] = useState<any>(g.ans[id]); const ans = (v: any) => { setMine(v); act({ t: 'ans', x: g.x, v }); };
   const Top = <div class="row"><small class="grow">{GAMES[g.k].emoji} {GAMES[g.k].name}</small><Clock end={g.end} now={now} /></div>;
   const pick = (o: { v: any; l: any }[], cur: any, f: (v: any) => void) => <div class="picks">{o.map((x) => <button key={x.v} class={cur === x.v ? 'on' : ''} onClick={() => f(x.v)}>{x.l}</button>)}</div>;
-  const people = (l: string[]) => l.map((x) => ({ v: x, l: <><i>{pl(s, x)?.emoji}</i> {nm(x)}</> }));
+  const people = (l: string[]) => l.map((x) => ({ v: x, l: <><Face p={pl(s, x)} /> {nm(x)}</> }));
   const gain = g.gain[me.team] ?? 0;
   const Res = <Wait e={gain > 0 ? '🎉' : gain < 0 ? '💣' : '🫠'} t={gain ? `${gain > 0 ? '+' : '−'}${Math.abs(gain)} ${Math.abs(gain) === 1 ? 'punt' : 'punts'} per a l'equip` : 'Zero punts per a l\'equip'} />;
   switch (g.k + '/' + g.st) {

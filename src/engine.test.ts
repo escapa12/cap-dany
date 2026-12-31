@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { act, answered, cardOf, GAMES, newFull, ORDER, P, tick, waiting } from './engine';
+import { act, answered, cardOf, GAMES, guestList, newFull, ORDER, P, tick, waiting } from './engine';
 import { lines, IMPOSTOR, PORRA } from './bank/altres';
 import { WORDS } from './bank/paraules';
 import type { Full, GameId } from './types';
@@ -7,7 +7,7 @@ import type { Full, GameId } from './types';
 const seeded = (n: number) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
 const party = (n = 14, r = seeded(7)) => {
   let f = newFull('TEST');
-  for (let i = 0; i < n; i++) f = act(f, 'p' + i, { t: 'join', name: 'J' + i, emoji: '🍇', app: i < 9 }, 0, r);
+  for (let i = 0; i < n; i++) f = act(f, 'p' + i, { t: 'join', name: 'J' + i, emoji: '🍇' }, 0, r);
   return act(f, null, { t: 'ctl', c: 'mix' }, 0, r);
 };
 /** A plausible answer for whoever is asked. */
@@ -36,10 +36,23 @@ describe('banks', () => {
 });
 
 describe('teams', () => {
-  it('14 people make 5+5+4 with the app people spread', () => {
-    const f = party();
-    expect(f.s.teams.map((_, t) => f.s.players.filter((p) => p.team === t).length)).toEqual([5, 5, 4]);
-    expect(f.s.teams.map((_, t) => f.s.players.filter((p) => p.team === t && p.app).length)).toEqual([3, 3, 3]);
+  it('17 people make 6+6+5, at random', () => {
+    const f = party(17), g = party(17, seeded(99));
+    expect(f.s.teams.map((_, t) => f.s.players.filter((p) => p.team === t).length)).toEqual([6, 6, 5]);
+    expect(f.s.players.map((p) => p.team)).not.toEqual(g.s.players.map((p) => p.team));
+  });
+  it('guest list: numbers, nicknames, repeated names, notes', () => {
+    expect(guestList('1.Anna\n2. Pau (Fletxa)\n5.Anna\n18. Joan (arriba tard)')).toEqual([{ n: 'Anna', a: undefined }, { n: 'Pau', a: 'Fletxa' }, { n: 'Anna 2', a: undefined }, { n: 'Joan', a: 'arriba tard' }]);
+  });
+  it('faces, own team name, and coming back from another browser', () => {
+    const png = 'data:image/png;base64,AAAA'; let f = newFull('T');
+    f = act(f, null, { t: 'ctl', c: 'own', a: { guests: 'Pau (fletxa)\nAnna' } }, 0); f = act(f, null, { t: 'ctl', c: 'app', a: { Fletxa: png } }, 0);
+    f = act(f, 'aaaaaaaa', { t: 'join', name: 'Pau', emoji: 'x' }, 0); f = act(f, 'bbbbbbbb', { t: 'join', name: 'Anna', emoji: 'x' }, 0);
+    expect(P(f.s, 'aaaaaaaa')!.fv).toBe(1); expect(P(f.s, 'bbbbbbbb')!.fv).toBeUndefined();
+    f = act(f, 'bbbbbbbb', { t: 'team', name: 'Els millors', emoji: '🔥' }, 0); expect(f.s.teams[P(f.s, 'bbbbbbbb')!.team].name).toBe('Els millors');
+    expect(act(f, 'cccccccc', { t: 'join', name: 'pau', emoji: 'x' }, 0)).toBe(f); // still connected
+    f = tick(f, ['bbbbbbbb'], 1); f = act(f, 'cccccccc', { t: 'join', name: 'pau', emoji: 'x' }, 2);
+    expect(f.s.players.length).toBe(2); expect(f.h.faces!['cccccccc']).toBe(png); expect(f.s.pres).toBe('cccccccc');
   });
   it('only the presenter and the screen control', () => {
     const f = party();

@@ -4,8 +4,8 @@
 //   cd-<code>-<pid>    one per phone: its answers, live duel data and audio. Only the host listens, so 14 phones don't
 //                      receive each other's traffic (free tier: 100 messages/s, 256 KB each).
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-const URL_ = 'https://bajaggfebebhgykhupfm.supabase.co';
-const KEY = 'sb_publishable_VYciXm42EPwpD_tgyzKWhA_2CLuu2Rs'; // publishable key: made to be public, it is in every visitor's browser anyway
+export const URL_ = 'https://bajaggfebebhgykhupfm.supabase.co';
+export const KEY = 'sb_publishable_VYciXm42EPwpD_tgyzKWhA_2CLuu2Rs'; // publishable key: made to be public, it is in every visitor's browser anyway
 
 export const LOCAL = new URLSearchParams(location.search).has('local');
 export interface Chan { send(m: any): void; close(): void }

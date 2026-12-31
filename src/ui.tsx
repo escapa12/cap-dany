@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { answered, GAMES, waiting } from './engine';
 import type { Act } from './engine';
+import { faceOf, onFace } from './faces';
 import type { Pid, Player, S } from './types';
 
 /** Redraws when the host / client changes. */
@@ -15,9 +16,14 @@ export function Clock({ end, now, onSec }: { end?: number; now: () => number; on
   return <span class={'clock' + (s <= 10 ? ' hot' : '')}>{s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : s}</span>;
 }
 export const tcol = (s: S, t: number | undefined) => ({ '--tc': s.teams[t ?? -1]?.color ?? '#a69fc0' }) as any;
+/** The face if there is one, else the emoji. */
+export function Face({ p, big }: { p?: Player; big?: boolean }) {
+  const [, d] = useState(0); useEffect(() => onFace(() => d((x) => x + 1)), []); const f = p && faceOf(p.id, p.fv);
+  return f ? <img class={'face' + (big ? ' big' : '') + (f.startsWith('data:image/jpeg') ? ' round' : '')} src={f} alt="" draggable={false} /> : <i>{p?.emoji}</i>;
+}
 export function Chip({ s, p, on, children, onClick }: { s: S; p?: Player; on?: boolean; children?: ComponentChildren; onClick?: () => void }) {
   if (!p) return null; const T: any = onClick ? 'button' : 'span';
-  return <T class={'chip' + (on === false ? ' off' : '')} style={tcol(s, p.team)} onClick={onClick}><i>{p.emoji}</i>{p.name}{children}</T>;
+  return <T class={'chip' + (on === false ? ' off' : '')} style={tcol(s, p.team)} onClick={onClick}><Face p={p} />{p.name}{children}</T>;
 }
 export const pl = (s: S, id: Pid) => s.players.find((p) => p.id === id);
 export function Ready({ s }: { s: S }) {
@@ -77,6 +83,7 @@ export function TeamsEdit({ s, act }: { s: S; act: (a: Act) => void }) {
         </div>))}</div>
       {p ? <div class="card row wrap mid"><b>{p.name}</b><button class="btn" onClick={() => act({ t: 'ctl', c: 'move', a: p.id })}>Canviar d'equip</button>
         {p.phone && <button class="btn" onClick={() => act({ t: 'ctl', c: 'pres', a: p.id })}>👑 Fer presentador/a</button>}
+        {p.fv && <button class="btn" onClick={() => act({ t: 'ctl', c: 'noface', a: p.id })}>Treure la foto</button>}
         <button class="btn ghost" onClick={() => { act({ t: 'ctl', c: 'kick', a: p.id }); setSel(null); }}>Treure</button></div>
         : <p class="muted mid">Toca una persona per canviar-la d'equip, treure-la o donar-li el comandament (👑).</p>}
       <form class="row" onSubmit={(e) => { e.preventDefault(); act({ t: 'ctl', c: 'add', a: name }); setName(''); }}><input value={name} onInput={(e) => setName(e.currentTarget.value)} maxLength={16} placeholder="Afegir algú sense mòbil" /><button class="btn">Afegir</button></form>

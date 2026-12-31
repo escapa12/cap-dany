@@ -256,7 +256,9 @@ function valid(s: S, id: Pid, v: any): boolean {
 }
 
 export type Act =
-  | { t: 'join'; name: string; emoji: string; app: boolean }
+  | { t: 'join'; name: string; emoji: string }
+  | { t: 'face'; d: string }
+  | { t: 'team'; name: string; emoji: string }
   | { t: 'ans'; x: number; v: any }
   | { t: 'bomb'; x: number; i: number; v: 'ok' | 'pass' | 'bomb' }
   | { t: 'champ'; x: number }
@@ -271,13 +273,23 @@ export function act(f0: Full, who: Pid | null, a: Act, now: number, r: Rnd = Mat
   if (a.t === 'join') {
     const name = String(a.name).trim().slice(0, 16); if (!who || !name) return f0;
     const me = P(s, who);
-    if (me) { me.name = name; me.emoji = a.emoji; me.app = a.app; return f; }
-    s.players.push({ id: who, name, emoji: a.emoji, app: a.app, phone: true, team: smallest(s), pts: 0 }); s.pres ??= who;
+    if (me) { me.name = name; me.emoji = a.emoji; faces(f); return f; }
+    const old = s.players.find((p) => norm(p.name) === norm(name));
+    if (old) {
+      // same person from another browser (WhatsApp → Safari): keeps team and points. Not while the first one is connected.
+      if (old.phone && s.on.includes(old.id)) return f0;
+      const n: Full = JSON.parse(JSON.stringify(f).split(old.id).join(who)), p = P(n.s, who)!;
+      p.phone = true; p.emoji = a.emoji; n.s.pres ??= who; if (!n.s.on.includes(who)) n.s.on.push(who); return n;
+    }
+    s.players.push({ id: who, name, emoji: a.emoji, app: false, phone: true, team: smallest(s), pts: 0 }); s.pres ??= who; faces(f);
     if (!s.on.includes(who)) s.on.push(who);
     return f;
   }
   if (a.t === 'ctl') { if (who !== null && who !== s.pres) return f0; return ctl(f, a, now, r) ? f : f0; }
-  const p = P(s, who); if (!p || !g || a.x !== g.x) return f0;
+  const p = P(s, who); if (!p) return f0;
+  if (a.t === 'face') { if (!/^data:image\/(webp|png|jpeg);base64,/.test(a.d) || a.d.length > 60000) return f0; (h.faces ??= {})[p.id] = a.d; p.fv = (p.fv ?? 0) + 1; return f; }
+  if (a.t === 'team') { const n = String(a.name).trim().slice(0, 22), t = s.teams[p.team]; if (g || !n) return f0; t.name = n; if (a.emoji) t.emoji = String(a.emoji).slice(0, 8); return f; }
+  if (!g || a.x !== g.x) return f0;
   if (a.t === 'ans') { if (!valid(s, p.id, a.v)) return f0; g.ans[p.id] = a.v; }
   else if (a.t === 'bomb') {
     if (g.k !== 'bomba' || g.st !== 'play' || a.i !== g.d.i) return f0;
@@ -295,6 +307,25 @@ export function act(f0: Full, who: Pid | null, a: Act, now: number, r: Rnd = Mat
   else if (a.t === 'duel') { if (g.k !== 'duels' || g.st !== 'play' || !g.d.champs.includes(p.id) || g.d.res[p.id] || !Number.isFinite(a.score)) return f0; g.d.res[p.id] = { score: a.score, txt: String(a.txt).slice(0, 40) }; }
   if (allIn(s)) next(f, now, r);
   return f;
+}
+export const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+/** «3. Aniol (Aniol)» → name + nickname. Repeated names get a number. */
+export function guestList(t: string): { n: string; a?: string }[] {
+  const out: { n: string; a?: string }[] = [];
+  for (const l of lines(t)) {
+    const m = /^(?:\d+\s*[.)-]\s*)?([^(]+?)\s*(?:\(([^)]*)\))?\s*$/.exec(l); if (!m) continue;
+    const b = m[1].slice(0, 14); let n = b, i = 2; while (out.some((x) => norm(x.n) === norm(n))) n = b + ' ' + i++;
+    out.push({ n, a: m[2]?.trim() });
+  }
+  return out;
+}
+/** Puts the Som joves face on the guests that have one (never over a photo they took). */
+function faces(f: Full) {
+  const app = Object.entries(f.h.app ?? {}); if (!app.length) return;
+  for (const g of guestList(f.h.own.guests ?? '')) {
+    const p = f.s.players.find((x) => norm(x.name) === norm(g.n)), d = g.a && app.find(([k]) => norm(k) === norm(g.a!))?.[1];
+    if (p && d && !p.fv) { (f.h.faces ??= {})[p.id] = d; p.fv = 1; }
+  }
 }
 function smallest(s: S) { const c = s.teams.map((_, i) => s.players.filter((p) => p.team === i).length); return c.indexOf(Math.min(...c)); }
 
@@ -322,13 +353,15 @@ function ctl(f: Full, a: { c: string; a?: any; b?: any }, now: number, r: Rnd): 
     case 'kick': if (!tidy || !P(s, a.a)) return false; s.players = s.players.filter((p) => p.id !== a.a); s.on = s.on.filter((x) => x !== a.a); if (s.pres === a.a) s.pres = s.players.find((p) => p.phone)?.id ?? null; return true;
     case 'pres': if (!P(s, a.a)?.phone) return false; s.pres = a.a; return true;
     case 'pts': { const t = s.teams[a.a]; if (!t) return false; t.pts += Number(a.b) || 0; return true; }
-    case 'own': h.own = { ...h.own, ...a.a }; return true;
+    case 'own': h.own = { ...h.own, ...a.a }; s.guests = guestList(h.own.guests ?? '').map((x) => x.n); faces(f); return true;
+    case 'app': h.app = a.a; faces(f); return true;
+    case 'noface': { const p = P(s, a.a); if (!p) return false; delete h.faces?.[p.id]; delete p.fv; return true; }
     default: return false;
   }
 }
-/** New teams: people from the app and the rest spread evenly. */
+/** New random teams, as equal in size as possible. */
 function mix(s: S, r: Rnd) {
-  [...shuffle(s.players.filter((p) => p.app), r), ...shuffle(s.players.filter((p) => !p.app && p.phone), r), ...shuffle(s.players.filter((p) => !p.app && !p.phone), r)].forEach((p, i) => { p.team = i % s.teams.length; });
+  shuffle(s.players, r).forEach((p, i) => { p.team = i % s.teams.length; }); s.mixed = true;
 }
 /** Timers + connected phones. */
 export function tick(f0: Full, on: Pid[], now: number, r: Rnd = Math.random): Full {
