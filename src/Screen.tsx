@@ -228,7 +228,7 @@ function Reves({ h, s }: { h: Host; s: S }) {
       {tries.length > 0 && <div class="tries">{tries.map((x) => <Try x={x} />)}</div>}
       {g.st === 'r' && <h1>{won >= 0 ? '🎉 ' : '🫠 '}{num(g.gain[d.team])} punts per a {team}</h1>}</>}</div>;
 }
-const OWN: [keyof Own, string, string][] = [['words', 'Paraula bomba', 'La furgoneta: lloguer, viatge, cotxe, conduir, vermella'], ['questions', 'Qui de nosaltres?', 'Qui tornarà a perdre les claus?'], ['whats', 'Qui ho ha escrit? (Nom: missatge)', 'Anna: Ja soc aquí, on sou?'], ['frases', 'Al revés: amics 2026', 'L\'Anna s\'ha tret el carnet'], ['situations', 'L\'excusa', 'Has cremat la paella davant de tothom.']];
+const OWN: [keyof Own, string, string][] = [['words', GAMES.bomba.name, 'La furgoneta: lloguer, viatge, cotxe, conduir, vermella'], ['questions', 'Qui de nosaltres?', 'Qui tornarà a perdre les claus?'], ['whats', 'Qui ho ha escrit? (Nom: missatge)', 'Anna: Ja soc aquí, on sou?'], ['frases', 'Al revés: amics 2026', 'L\'Anna s\'ha tret el carnet'], ['situations', 'L\'excusa', 'Has cremat la paella davant de tothom.']];
 /** Pictures for Pixelats, from this computer. The file name is the answer. */
 function Pics({ h, act }: { h: Host; act: (a: Act) => void }) {
   const l = h.full.h.pics ?? [], put = (a: typeof l) => act({ t: 'ctl', c: 'pics', a });
