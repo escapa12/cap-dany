@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { answered, GAMES, ORDER, waiting } from './engine';
 import type { Act } from './engine';
-import { faceOf, onFace } from './faces';
+import { faceOf, lastFace, onFace } from './faces';
 import type { Pid, Player, S } from './types';
 
 /** Redraws when the host / client changes. */
@@ -20,7 +20,7 @@ export const tcol = (s: S, t: number | undefined) => ({ '--tc': s.teams[t ?? -1]
 export function GuestFace({ s, n }: { s: S; n: string }) { const [, d] = useState(0); useEffect(() => onFace(() => d((x) => x + 1)), []); const f = faceOf('g:' + n, s.gfv?.[n]); return f ? <img src={f} alt="" draggable={false} /> : <i>{n[0]}</i>; }
 /** The face if there is one, else the emoji. */
 export function Face({ p, big }: { p?: Player; big?: boolean }) {
-  const [, d] = useState(0); useEffect(() => onFace(() => d((x) => x + 1)), []); const f = p && faceOf(p.id, p.fv);
+  const [, d] = useState(0); useEffect(() => onFace(() => d((x) => x + 1)), []); const f = p && p.fv ? faceOf(p.id, p.fv) ?? lastFace(p.id) ?? lastFace('g:' + p.name) : undefined; // while it arrives, the one from the guest list
   return f ? <img class={'face' + (big ? ' big' : '') + (f.startsWith('data:image/jpeg') ? ' round' : '')} src={f} alt="" draggable={false} /> : <i>{p?.emoji}</i>;
 }
 export function Chip({ s, p, on, children, onClick }: { s: S; p?: Player; on?: boolean; children?: ComponentChildren; onClick?: () => void }) {

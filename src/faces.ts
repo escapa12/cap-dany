@@ -3,7 +3,9 @@ import { createClient } from '@supabase/supabase-js';
 import { KEY, URL_ } from './net';
 const cache = new Map<string, string>(), subs = new Set<() => void>();
 export const faceOf = (id: string, v?: number) => (v ? cache.get(id + '/' + v) : undefined);
-export const setFace = (id: string, v: number, d: string) => { if (cache.get(id + '/' + v) === d) return; cache.set(id + '/' + v, d); subs.forEach((f) => f()); };
+const last = new Map<string, string>();
+export const lastFace = (id: string) => last.get(id);
+export const setFace = (id: string, v: number, d: string) => { if (cache.get(id + '/' + v) === d) return; cache.set(id + '/' + v, d); last.set(id, d); subs.forEach((f) => f()); };
 export const onFace = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 
 const img = (src: string) => new Promise<HTMLImageElement>((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });

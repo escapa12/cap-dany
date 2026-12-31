@@ -1,6 +1,6 @@
 export type Pid = string;
 export interface Player { id: Pid; name: string; emoji: string; /** plays «Som joves» every day */ app: boolean; /** has a phone in the game (false = only a name) */ phone: boolean; team: number; pts: number; /** version of the face, if there is one */ fv?: number }
-export interface Team { name: string; emoji: string; color: string; pts: number }
+export interface Team { /** the team chose it */ named?: boolean; name: string; emoji: string; color: string; pts: number }
 export type GameId = 'majoria' | 'bomba' | 'duels' | 'reves' | 'excusa' | 'impostor' | 'porra' | 'cancons' | 'pixels' | 'whats' | 'mida' | 'milio' | 'aposta';
 export interface Game {
   k: GameId; /** round, from 0 */ r: number; n: number;
@@ -12,7 +12,7 @@ export interface Game {
 }
 /** What every phone sees. */
 export interface S {
-  code: string; players: Player[]; teams: Team[]; pres: Pid | null; phase: 'lobby' | 'menu' | 'game' | 'final';
+  code: string; players: Player[]; teams: Team[]; pres: Pid | null; phase: 'lobby' | 'names' | 'menu' | 'game' | 'final';
   g: Game | null; log: { k: GameId; pts: number[] }[]; /** connected phones */ on: Pid[]; /** names to pick when joining */ guests?: string[]; /** guests with a face → version of it */ gfv?: Record<string, number>; /** teams are made: they can choose their name */ mixed?: boolean; /** what there is to play with: messages, pictures */ cnt?: { whats: number; pixels: number };
 }
 export interface Own { words: string; questions: string; situations: string; /** «Name (nickname in Som joves)», one per line */ guests?: string; /** «Name: message», one per line */ whats?: string }

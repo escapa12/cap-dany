@@ -46,6 +46,7 @@ function Live({ h, onNew }: { h: Host; onNew: () => void }) {
       {!running() && <button class="btn warn" onClick={() => { unlock(); setTimeout(() => location.hash = location.hash, 100); }}>🔇 Toca aquí per activar el so</button>}
       <section class="body">
         {s.phase === 'lobby' && <Lobby h={h} s={s} url={url} act={act} />}
+        {s.phase === 'names' && <Names s={s} act={act} />}
         {s.phase === 'menu' && <><h1 class="mid">Què juguem?</h1><Menu s={s} act={act} /></>}
         {s.phase === 'final' && <Final s={s} act={act} />}
         {g && <Stage h={h} s={s} />}
@@ -73,6 +74,11 @@ function AppFaces({ h, act }: { h: Host; act: (a: Act) => void }) {
   useEffect(() => { if (need && !have) void go(); }, [need]);
   if (!need || (have && st !== 'ok')) return null;
   return st === 'ok' ? <p class="muted">Cares de Som joves carregades: {have}.</p> : <div class="card row wrap">{st === 'ko' ? <span class="grow">No puc llegir les cares. <a href="https://escapa12.github.io/som-joves/" target="_blank">Entra a Som joves</a> en aquest mateix navegador i torna-ho a provar.</span> : <span class="grow">Carregant les cares de Som joves…</span>}{st === 'ko' && <button class="btn" onClick={go}>Tornar-ho a provar</button>}</div>;
+}
+function Names({ s, act }: { s: S; act: (a: Act) => void }) {
+  const ts = s.teams.map((t, i) => ({ ...t, i, ps: s.players.filter((p) => p.team === i) })).filter((t) => t.ps.length), left = ts.filter((t) => !t.named).length;
+  return <div class="stack mid"><h1>Trieu el nom de l'equip</h1><p class="xl">Poseu-vos d'acord i escriviu-lo al mòbil.</p><div class="milt wide">{ts.map((t) => <div class="card" style={tcol(s, t.i)}><div class="huge">{t.named ? t.emoji : '🤔'}</div><h2 class="tc">{t.named ? t.name : 'Pensant…'}</h2><div class="mates">{t.ps.map((p) => <span><Face p={p} big />{p.name}</span>)}</div></div>)}</div>
+    <button class={'btn xl' + (left ? '' : ' main')} onClick={() => act({ t: 'ctl', c: 'menu' })}>{left ? 'Continuar sense esperar' : 'A jugar!'} ▶</button></div>;
 }
 function Final({ s, act }: { s: S; act: (a: Act) => void }) {
   const r = ranking(s), b = best(s).slice(0, 5);

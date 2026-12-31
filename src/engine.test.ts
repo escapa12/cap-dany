@@ -156,6 +156,11 @@ it('l\'excusa: 6 rounds, 4 per team, and the judge is from the third team', () =
     f = act(f, null, { t: 'ctl', c: 'next' }, 1, r); }
   expect(k).toBe(6); expect(n).toEqual([4, 4, 4]); expect(new Set(who).size).toBe(12);
 });
+it('teams choose their name before the first game', () => {
+  let f = party(6); f = act(f, null, { t: 'ctl', c: 'menu' }, 0); expect(f.s.phase).toBe('names');
+  for (const t of [0, 1, 2]) f = act(f, f.s.players.find((p) => p.team === t)!.id, { t: 'team', name: 'Equip ' + t, emoji: '🔥' }, 0);
+  f = act(f, null, { t: 'ctl', c: 'menu' }, 0); expect(f.s.phase).toBe('menu'); f = act(f, null, { t: 'ctl', c: 'lobby' }, 0); expect(act(f, null, { t: 'ctl', c: 'menu' }, 0).s.phase).toBe('menu');
+});
 it('only two passes per turn', () => {
   const r = seeded(4); let f = act(party(6, r), null, { t: 'ctl', c: 'start', a: 'bomba' }, 0, r); f = act(f, null, { t: 'ctl', c: 'next' }, 1, r);
   const pass = () => { const g = f.s.g!; return act(f, g.d.who, { t: 'bomb', x: g.x, i: g.d.i, v: 'pass' }, 2, r); };

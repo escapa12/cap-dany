@@ -363,7 +363,7 @@ export function act(f0: Full, who: Pid | null, a: Act, now: number, r: Rnd = Mat
   if (a.t === 'ctl') { if (who !== null && who !== s.pres) return f0; return ctl(f, a, now, r) ? f : f0; }
   const p = P(s, who); if (!p) return f0;
   if (a.t === 'face') { if (!/^data:image\/(webp|png|jpeg);base64,/.test(a.d) || a.d.length > 60000) return f0; (h.faces ??= {})[p.id] = a.d; p.fv = (p.fv ?? 0) + 1; return f; }
-  if (a.t === 'team') { const n = String(a.name).trim().slice(0, 22), t = s.teams[p.team]; if (g || !n) return f0; t.name = n; if (a.emoji) t.emoji = String(a.emoji).slice(0, 8); return f; }
+  if (a.t === 'team') { const n = String(a.name).trim().slice(0, 22), t = s.teams[p.team]; if (g || !n) return f0; t.name = n; t.named = true; if (a.emoji) t.emoji = String(a.emoji).slice(0, 8); return f; }
   if (!g || a.x !== g.x) return f0;
   if (a.t === 'ans' && g.k === 'pixels') {
     // a race: the first right answer ends it; a wrong one blocks the whole team until another team tries
@@ -447,13 +447,14 @@ function ctl(f: Full, a: { c: string; a?: any; b?: any }, now: number, r: Rnd): 
     }
     case 'skip': if (!s.g) return false; if (s.g.r + 1 < s.g.n) { s.g.r++; begin(f, now, r); } else finish(f); return true;
     case 'quit': if (!s.g) return false; finish(f); return true;
-    case 'menu': s.phase = 'menu'; s.g = null; return true;
+    // the first time, every team chooses its name before the games
+    case 'menu': s.phase = s.phase === 'lobby' && teamsIn(s).some((t) => !s.teams[t].named) ? 'names' : 'menu'; s.mixed = true; s.g = null; return true;
     case 'lobby': if (!tidy) return false; s.phase = 'lobby'; return true;
     case 'final': if (!tidy) return false; s.phase = 'final'; return true;
     case 'teams': { if (!tidy) return false; const n = Math.max(2, Math.min(4, Number(a.a))); s.teams = TEAMS.slice(0, n).map((t, i) => s.teams[i] ?? { ...t, pts: 0 }); mix(s, r); return true; }
     case 'mix': if (!tidy) return false; mix(s, r); return true;
     case 'move': { const p = P(s, a.a); if (!p || !tidy) return false; p.team = (p.team + 1) % s.teams.length; return true; }
-    case 'tname': { const t = s.teams[a.a], n = String(a.b ?? '').trim().slice(0, 22); if (!t || !n) return false; t.name = n; return true; }
+    case 'tname': { const t = s.teams[a.a], n = String(a.b ?? '').trim().slice(0, 22); if (!t || !n) return false; t.name = n; t.named = true; return true; }
     case 'add': { const n = String(a.a ?? '').trim().slice(0, 16); if (!n || !tidy) return false; s.players.push({ id: 'x' + now.toString(36) + s.players.length, name: n, emoji: '👤', app: false, phone: false, team: smallest(s), pts: 0 }); return true; }
     case 'kick': if (!tidy || !P(s, a.a)) return false; s.players = s.players.filter((p) => p.id !== a.a); s.on = s.on.filter((x) => x !== a.a); if (s.pres === a.a) s.pres = s.players.find((p) => p.phone)?.id ?? null; return true;
     case 'pres': if (!P(s, a.a)?.phone) return false; s.pres = a.a; return true;
