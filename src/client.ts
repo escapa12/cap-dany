@@ -22,7 +22,7 @@ export class Client {
       this.skew = Math.max(this.skew, m.now - Date.now()); this.at = Date.now(); this.s = m.s; this.want(); this.draw();
     }, (ok) => { this.up = ok; if (ok) this.hi(); this.draw(); });
     this.own = chan(`cd-${code}-${this.pid}`, (m) => { if (m.t === 'hey') { this.wantAt = 0; this.want(); } if (m.t === 'f') { for (const x of m.l) setFace(x.id, x.v, x.d); this.draw(); } if (m.t !== 'ok') return; const i = this.q.findIndex((x) => x.id === m.id); if (i < 0) return; const [x] = this.q.splice(i, 1); x.ok?.(); this.flush(); this.draw(); }, (ok) => { if (ok) { this.wantAt = 0; this.want(); this.flush(); } });
-    this.ints = [window.setInterval(() => this.hi(), 8000), window.setInterval(() => this.flush(), 1500), window.setInterval(() => this.draw(), 1000)];
+    this.ints = [window.setInterval(() => this.ping(), 8000), window.setInterval(() => this.flush(), 1500), window.setInterval(() => this.draw(), 1000)];
     document.addEventListener('visibilitychange', this.back);
   }
   private back = () => { if (document.visibilityState === 'visible') { this.skew = -Infinity; this.hi(); } };
@@ -32,6 +32,8 @@ export class Client {
   private wantAt = 0;
   /** asks for the faces it doesn't have yet */
   private want() { if (!this.s) return; const s = this.s, joined = s.players.some((p) => p.id === this.pid), ids = [...(joined ? s.players.filter((p) => p.fv && !faceOf(p.id, p.fv)).map((p) => p.id) : []), ...Object.entries(s.gfv ?? {}).filter(([n, v]) => !faceOf('g:' + n, v) && !(joined && s.players.some((p) => p.fv && p.name === n))).map(([n]) => 'g:' + n)]; if (!ids.length || Date.now() - this.wantAt < 4000) return; this.wantAt = Date.now(); this.own.send({ t: 'want', ids }); }
+  /** Still here. Once the host knows this phone, only the host gets it: on the common channel all the others would receive it too. */
+  private ping() { if (this.up && !this.lost && this.s?.on.includes(this.pid)) this.own.send({ t: 'p' }); else this.hi(); }
   private hi() { this.main.send({ t: 'hi', pid: this.pid }); }
   now() { return Date.now() + (Number.isFinite(this.skew) ? this.skew : 0); }
   get lost() { return !!this.s && Date.now() - this.at > 13000; }

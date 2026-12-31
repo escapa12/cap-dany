@@ -61,8 +61,8 @@ export class Host {
   do(a: Act) { this.set(act(this.full, null, a, Date.now())); }
 
   private push() { clearTimeout(this.timer); this.timer = 0; this.last = Date.now(); this.main.send({ t: 's', h: this.id, now: Date.now(), b: BUILD, s: this.full.s }); }
-  /** at most one state every 200 ms, always ending with the newest */
-  private soon() { if (!this.timer) this.timer = window.setTimeout(() => this.push(), Math.max(0, 200 - (Date.now() - this.last))); }
+  /** at most one state every 200 ms (400 with 17 people: each one is delivered to everybody), always ending with the newest */
+  private soon() { if (!this.timer) this.timer = window.setTimeout(() => this.push(), Math.max(0, 200 + 12 * this.full.s.on.length - (Date.now() - this.last))); }
 
   private line(pid: Pid) {
     if (this.lines.has(pid) || this.lines.size > 60) return;

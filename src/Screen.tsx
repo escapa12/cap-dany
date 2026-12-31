@@ -19,7 +19,8 @@ import type { Own, S } from './types';
 
 const base = location.origin + location.pathname + (LOCAL ? '?local' : '');
 function QR({ url }: { url: string }) { const svg = useMemo(() => { const q = qrcode(0, 'M'); q.addData(url); q.make(); return q.createSvgTag({ scalable: true, margin: 2 }); }, [url]); return <div class="qr" dangerouslySetInnerHTML={{ __html: svg }} />; }
-export function Midnight() { useTick(1000); const d = new Date(), t = new Date(2027, 0, 1).getTime() - d.getTime(); if (t <= 0) return <span>🎉 Bon any 2027!</span>; const h = Math.floor(t / 36e5); if (h > 72) return null; const z = (n: number) => String(n).padStart(2, '0'); return <span title="Falta per al 2027">🕛 {h}:{z(Math.floor(t / 6e4) % 60)}:{z(Math.floor(t / 1000) % 60)}</span>; }
+/** The time in Barcelona, whatever the computer says. */
+function Now() { useTick(5000); return <span class="now">{new Date().toLocaleTimeString('ca-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })}</span>; }
 
 export function Screen() {
   // the screen too: ask for the newest page once, before starting
@@ -49,7 +50,7 @@ function Live({ h, onNew }: { h: Host; onNew: () => void }) {
   const nh = g?.k === 'bomba' ? g.d.hits.length : 0, ph = useRef(0); useEffect(() => { if (nh > ph.current) ({ ok: sfx.ok, pass: sfx.pass, bomb: sfx.bomb } as any)[g!.d.hits[nh - 1].v]?.(); ph.current = nh; }, [nh]);
   return (
     <main class={'page screen' + (hub ? ' inhub' : '')}>
-      <header><b class="code">{s.phase === 'lobby' ? '🍾 Pessigàvers de Cap d\'Any' : <>Sala <u>{s.code}</u></>}</b>{s.phase !== 'lobby' && s.phase !== 'final' && !hub && <Scores s={s} gain={g?.st === 'r' ? g.gain : undefined} act={act} />}<span class="row"><Midnight />{hub && <HubMenu s={s} act={act} />}{!h.up && <span class="warn">Connectant…</span>}<button class={'btn sq ghost' + (mus ? '' : ' mute')} aria-label={mus ? 'Treure la música' : 'Posar música'} onClick={() => { unlock(); setMusic(!mus); setMus(!mus); }}>🎵</button><button class="btn sq ghost" aria-label="Configuració" onClick={() => setSet(true)}>⚙️</button></span></header>
+      <header><b class="code">{s.phase === 'lobby' ? '🍾 Pessigàvers de Cap d\'Any' : <>Sala <u>{s.code}</u></>}</b>{s.phase !== 'lobby' && s.phase !== 'final' && !hub && <Scores s={s} gain={g?.st === 'r' ? g.gain : undefined} act={act} />}<span class="row"><Now />{hub && <HubMenu s={s} act={act} />}{!h.up && <span class="warn">Connectant…</span>}<button class={'btn sq ghost' + (mus ? '' : ' mute')} aria-label={mus ? 'Treure la música' : 'Posar música'} onClick={() => { unlock(); setMusic(!mus); setMus(!mus); }}>🎵</button><button class="btn sq ghost" aria-label="Configuració" onClick={() => setSet(true)}>⚙️</button></span></header>
       {h.clash && <div class="warn card">Aquesta sala és oberta també en una altra pestanya o dispositiu. Tanca'n una, o la partida es trepitjarà.</div>}
       {!running() && <button class="btn warn" onClick={() => { unlock(); setTimeout(() => location.hash = location.hash, 100); }}>🔇 Toca aquí per activar el so</button>}
       <section class="body">

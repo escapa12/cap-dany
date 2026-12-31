@@ -1,6 +1,6 @@
 export const QUESTIONS = `
-Qui plorarà abans de les campanades?
-Qui s'ennuegarà amb els raïms?
+Qui plorarà abans que s'acabi la nit?
+Qui ha estat a punt d'ennuegar-se amb els raïms?
 Qui serà el primer a dir «jo aquest any no bec»?
 Qui serà el primer a adormir-se avui?
 Qui acabarà ballant sobre una cadira?
