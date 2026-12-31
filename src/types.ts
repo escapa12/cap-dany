@@ -14,7 +14,7 @@ export interface Game {
 /** The contest: which tests are done, and which can come next. */
 export interface Show { on: boolean; done: { k: GameId; win: number | null; pts: number[] }[]; opts: GameId[]; /** team that chooses */ by: number | null; sel: GameId | null }
 export interface S {
-  show?: Show; /** name of the night, if the group has its own */ title?: string;
+  show?: Show; /** Milionari with one person per team; the rest are the audience */ solo?: boolean; /** name of the night, if the group has its own */ title?: string;
   code: string; players: Player[]; teams: Team[]; pres: Pid | null; phase: 'lobby' | 'names' | 'menu' | 'game' | 'final';
   g: Game | null; log: { k: GameId; pts: number[] }[]; /** connected phones */ on: Pid[]; /** names to pick when joining */ guests?: string[]; /** guests with a face → version of it */ gfv?: Record<string, number>; /** teams are made: they can choose their name */ mixed?: boolean; /** what there is to play with: messages, pictures */ cnt?: { whats: number; pixels: number; /** pixels are pictures, not the players' faces */ pics?: boolean; /** there are predictions to look at */ porra?: boolean };
 }

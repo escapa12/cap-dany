@@ -1,7 +1,7 @@
 // The contest: the podium of the teams, the twelve grapes (one per test) and what comes next.
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { GAMES, ranking, SHOW, TITLE, type Act } from './engine';
-import { Face, Fix, num, pl, tcol } from './ui';
+import { Face, Fix, howOf, num, pl, Solo, tcol } from './ui';
 import type { GameId, Pid, S } from './types';
 
 type Do = (a: Act) => void;
@@ -35,7 +35,7 @@ function Grapes({ s }: { s: S }) {
   const off = (k: GameId) => !sh.done.some((x) => x.k === k) && ((k === 'whats' && !s.cnt?.whats) || (k === 'pixels' && (s.cnt?.pixels ?? 0) < (s.cnt?.pics ? 1 : 4)) || (k === 'excusa' && teams < 3)), all = SHOW.filter((k) => !off(k)), mid = sh.done.filter((x) => x.k !== 'porra' && x.k !== 'aposta'), find = (k: GameId) => sh.done.find((x) => x.k === k), seq = [find('porra'), ...Array.from({ length: all.length - 2 }, (_, i) => mid[i]), find('aposta')], now = seq.findIndex((x) => !x);
   return <div class="grapes" role="img" aria-label={`${sh.done.length} proves jugades de ${all.length}`}>{seq.map((x, i) => <span class={(x ? 'eaten' : '') + (i === now ? ' now' : '') + (i === seq.length - 1 ? ' gold' : '')} style={x ? tcol(s, x.win ?? undefined) : undefined} title={x ? GAMES[x.k].name : ''}>{x ? GAMES[x.k].emoji : i === seq.length - 1 ? '🎰' : ''}</span>)}</div>;
 }
-const rounds = (k: GameId, s: S) => { const T = new Set(s.players.filter((p) => p.phone).map((p) => p.team)).size, n = GAMES[k].n; return k === 'porra' ? 'Per escalfar: no dona punts' : k === 'bomba' ? `${n} torns per equip` : k === 'reves' ? `${n} frases per equip` : k === 'excusa' ? `${n * T} rondes` : k === 'milio' || k === 'aposta' ? `${n} preguntes` : k === 'duels' ? `${n} duels` : `${n} rondes`; };
+const rounds = (k: GameId, s: S) => { const T = new Set(s.players.filter((p) => p.phone).map((p) => p.team)).size, n = GAMES[k].n; return k === 'porra' ? 'Per escalfar: no dona punts' : k === 'bomba' ? `${n} torns per equip` : k === 'reves' ? `${n} frases per equip` : k === 'excusa' ? `${n * T} rondes` : k === 'milio' ? `${n} preguntes · ${s.solo ? 'una persona per equip' : 'hi juga tothom'}` : k === 'aposta' ? `${n} preguntes` : k === 'duels' ? `${n} duels` : `${n} rondes`; };
 export function Hub({ s, act }: { s: S; act: Do }) {
   const sh = s.show!, last = sh.done[sh.done.length - 1], team = sh.by !== null ? s.teams[sh.by] : null, won = last?.win != null ? s.teams[last.win] : null;
   return <div class="hub">
@@ -45,8 +45,9 @@ export function Hub({ s, act }: { s: S; act: Do }) {
     <Grapes s={s} />
     <div class="next">
       {!sh.opts.length ? <><p class="say">S'han acabat els raïms!</p><button class="btn main xl" onClick={() => act({ t: 'ctl', c: 'final' })}>Veure qui ha guanyat</button></> : <>
-        <p class={'say' + (sh.sel ? ' how' : '')}>{sh.sel ? GAMES[sh.sel].how : <>{won && sh.by === last!.win ? <><b style={tcol(s, sh.by!)} class="tc">{won.name}</b> guanya «{GAMES[last!.k].name}» i tria la següent</> : <>Tria <b style={tcol(s, sh.by!)} class="tc">{team?.name}</b></>}</>}</p>
+        <p class={'say' + (sh.sel ? ' how' : '')}>{sh.sel ? howOf(sh.sel, s) : <>{won && sh.by === last!.win ? <><b style={tcol(s, sh.by!)} class="tc">{won.name}</b> guanya «{GAMES[last!.k].name}» i tria la següent</> : <>Tria <b style={tcol(s, sh.by!)} class="tc">{team?.name}</b></>}</>}</p>
         <div class={'opts2' + (sh.opts.length > 1 ? ' two' : '')}>{sh.opts.map((k) => <button key={k} class={'opt' + (sh.sel === k ? ' on' : sh.sel ? ' dim' : '')} style={sh.by !== null ? tcol(s, sh.by) : undefined} onClick={() => act({ t: 'ctl', c: 'choose', a: k })}><i>{GAMES[k].emoji}</i><span><b>{GAMES[k].name}</b><small>{rounds(k, s)}</small></span></button>)}</div>
+        {sh.opts.includes('milio') && (!sh.sel || sh.sel === 'milio') && <Solo s={s} set={(a) => act({ t: 'ctl', c: 'solo', a })} />}
         <button class="btn main xl" disabled={!sh.sel} onClick={() => act({ t: 'ctl', c: 'go' })}>{sh.sel ? `Jugar a «${GAMES[sh.sel].name}»` : 'Esperant que triïn…'}</button></>}
     </div>
   </div>;
@@ -68,7 +69,7 @@ export function HubPhone({ s, me, pres, act }: { s: S; me: Pid; pres: boolean; a
   const sh = s.show!, p = pl(s, me)!, t = s.teams[p.team], mine = sh.by === p.team, r = ranking(s), pos = r.findIndex((x) => x.pts === t.pts) + 1;
   return <div class="hubp" style={tcol(s, p.team)}>
     <div class="block"><h2>{t.emoji} {t.name}</h2><strong>{num(t.pts)}</strong><small>{r[0].pts === 0 ? 'Tot per jugar' : `Aneu ${['primers', 'segons', 'tercers', 'quarts'][pos - 1]}`}</small></div>
-    {mine ? <><h1 class="mid">Trieu la següent prova</h1><div class="opts2">{sh.opts.map((k) => <button key={k} class={'opt' + (sh.sel === k ? ' on' : '')} onClick={() => act({ t: 'choose', k })}><i>{GAMES[k].emoji}</i><span><b>{GAMES[k].name}</b><small>{rounds(k, s)}</small></span></button>)}</div><p class="mid muted">Pot triar qualsevol de l'equip. Mana l'últim toc.</p></>
-      : <div class="stack mid"><div class="logo">{sh.sel ? GAMES[sh.sel].emoji : '🍇'}</div><h1>{sh.sel ? GAMES[sh.sel].name : sh.by !== null ? `Tria ${s.teams[sh.by].name}` : 'Mira la pantalla'}</h1>{sh.sel && <p>{GAMES[sh.sel].how}</p>}</div>}
+    {mine ? <><h1 class="mid">Trieu la següent prova</h1><div class="opts2">{sh.opts.map((k) => <button key={k} class={'opt' + (sh.sel === k ? ' on' : '')} onClick={() => act({ t: 'choose', k })}><i>{GAMES[k].emoji}</i><span><b>{GAMES[k].name}</b><small>{rounds(k, s)}</small></span></button>)}</div>{sh.opts.includes('milio') && <Solo s={s} set={(v) => act({ t: 'solo', v })} />}<p class="mid muted">Pot triar qualsevol de l'equip. Mana l'últim toc.</p></>
+      : <div class="stack mid"><div class="logo">{sh.sel ? GAMES[sh.sel].emoji : '🍇'}</div><h1>{sh.sel ? GAMES[sh.sel].name : sh.by !== null ? `Tria ${s.teams[sh.by].name}` : 'Mira la pantalla'}</h1>{sh.sel && <p>{howOf(sh.sel, s)}</p>}</div>}
     {pres && sh.opts.length > 0 && <div class="ctl"><button class="btn main" disabled={!sh.sel} onClick={() => act({ t: 'ctl', c: 'go' })}>{sh.sel ? 'Jugar!' : 'Esperant que triïn…'}</button></div>}</div>;
 }

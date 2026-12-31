@@ -4,7 +4,7 @@ import { answered, GAMES, ORDER, waiting } from './engine';
 import type { Act } from './engine';
 import { PORRA } from './bank/altres';
 import { faceOf, lastFace, onFace } from './faces';
-import type { Pid, Player, S } from './types';
+import type { GameId, Pid, Player, S } from './types';
 
 /** Redraws when the host / client changes. */
 export function useSub(o: { sub(f: () => void): () => void }) { const [, d] = useState(0); useEffect(() => o.sub(() => d((x) => x + 1)), [o]); }
@@ -48,7 +48,7 @@ export function Scores({ s, gain, act }: { s: S; gain?: number[]; act?: (a: Act)
   return <div class="scores">{s.teams.map((t, i) => <div key={i} style={tcol(s, i)} class={act ? 'fix' : ''} title={act ? 'Corregir punts' : undefined} onClick={act && (() => setOpen(open === i ? -1 : i))}>{open === i && <span class="pm" onClick={(e) => e.stopPropagation()}><Fix i={i} name={t.name} act={act!} /></span>}<span>{t.emoji} {t.name}</span><b>{num(t.pts)}</b>{!!gain?.[i] && <em key={gain.join() + s.g?.x}>{gain[i] > 0 ? '+' : '−'}{num(Math.abs(gain[i]))}</em>}</div>)}</div>;
 }
 const NEXT: Record<string, string> = {
-  'majoria/q': 'Tancar la votació', 'cancons/q': 'Revelar', 'pixels/q': 'Revelar', 'whats/q': 'Revelar', 'bomba/ready': 'Començar el torn', 'bomba/play': 'Acabar el torn', 'mida/pick': 'Començar', 'mida/play': 'Acabar', 'milio/q': 'Tancar i revelar', 'aposta/bet': 'Tancar les apostes', 'aposta/q': 'Revelar', 'duels/pick': 'Veure què s\'ha de fer', 'duels/how': 'Començar el duel', 'duels/play': 'Acabar el duel',
+  'majoria/q': 'Tancar la votació', 'cancons/q': 'Revelar', 'pixels/q': 'Revelar', 'whats/q': 'Revelar', 'bomba/ready': 'Començar el torn', 'bomba/play': 'Acabar el torn', 'mida/pick': 'Començar', 'mida/play': 'Acabar', 'milio/pick': 'Començar', 'milio/q': 'Tancar i revelar', 'aposta/bet': 'Tancar les apostes', 'aposta/q': 'Revelar', 'duels/pick': 'Veure què s\'ha de fer', 'duels/how': 'Començar el duel', 'duels/play': 'Acabar el duel',
   'reves/rec': 'Saltar', 'reves/try': 'Saltar', 'reves/play': 'Revelar', 'excusa/write': 'Tancar i votar',
   'excusa/vote': 'Tancar la votació', 'impostor/word': 'Votar', 'impostor/vote': 'Tancar la votació', 'impostor/guess': 'Tancar', 'porra/write': 'Veure els resultats',
 };
@@ -67,6 +67,9 @@ export function Controls({ s, act }: { s: S; act: (a: Act) => void }) {
     </div>
   );
 }
+/** Milionari: everybody, or one person per team. */
+export const Solo = ({ s, set }: { s: S; set: (v: boolean) => void }) => <div class="seat" role="group" aria-label="Qui juga al milionari"><span>🤑 Al milionari hi juga</span><button type="button" class={s.solo ? '' : 'on'} aria-pressed={!s.solo} onClick={() => set(false)}>Tothom</button><button type="button" class={s.solo ? 'on' : ''} aria-pressed={!!s.solo} onClick={() => set(true)}>Una persona per equip</button></div>;
+export const howOf = (k: GameId, s: S) => (k === 'milio' && s.solo ? 'Quinze preguntes, cada cop més difícils. Cada equip tria una sola persona, que juga totes les preguntes amb tres comodins: 50 %, públic (2 minuts extres) i trucada (el temps s\'atura per buscar-ho a internet). La resta feu de públic des del mòbil: els vostres vots són l\'ajuda del comodí.' : GAMES[k].how);
 export function Menu({ s, act }: { s: S; act: (a: Act) => void }) {
   const [open, setOpen] = useState<string | null>(null), [n, setN] = useState(1);
   const pts = s.teams.some((t) => t.pts > 0);
@@ -78,7 +81,7 @@ export function Menu({ s, act }: { s: S; act: (a: Act) => void }) {
         return (
           <div class={'card game' + (open === k ? ' open' : '')} key={k}>
             <button onClick={() => { setOpen(open === k ? null : k); setN(G.n); }}><i>{G.emoji}</i><span><b>{G.name}</b><small>{done ? '✓ Jugat · ' : ''}{G.when}</small></span></button>
-            {open === k && <div class="stack tight"><p>{G.how}</p>{G.fora && <p><b>No dona punts.</b></p>}{few && <p class="warn card">Calen 3 equips com a mínim: un fa de jurat i els altres escriuen.</p>}{none && <p class="warn card">{k === 'whats' ? 'Falten missatges: s\'afegeixen a ⚙️, a la pantalla.' : 'Falten fotos: afegiu-ne a ⚙️, o que almenys 4 persones entrin amb selfie.'}</p>}
+            {open === k && <div class="stack tight"><p>{howOf(k, s)}</p>{k === 'milio' && <Solo s={s} set={(a) => act({ t: 'ctl', c: 'solo', a })} />}{G.fora && <p><b>No dona punts.</b></p>}{few && <p class="warn card">Calen 3 equips com a mínim: un fa de jurat i els altres escriuen.</p>}{none && <p class="warn card">{k === 'whats' ? 'Falten missatges: s\'afegeixen a ⚙️, a la pantalla.' : 'Falten fotos: afegiu-ne a ⚙️, o que almenys 4 persones entrin amb selfie.'}</p>}
               {k !== 'porra' && k !== 'milio' && <div class="row"><span class="grow">{k === 'bomba' ? 'Torns per equip' : k === 'reves' ? 'Frases per equip' : k === 'excusa' ? 'Vegades de jurat per equip' : k === 'aposta' ? 'Preguntes' : 'Rondes'}</span><button class="btn sq" onClick={() => setN(Math.max(1, n - 1))}>−</button><b class="num">{n}</b><button class="btn sq" onClick={() => setN(Math.min(20, n + 1))}>+</button></div>}
               <button class="btn main" disabled={none || few} onClick={() => act({ t: 'ctl', c: 'start', a: k, b: n })}>Jugar ▶</button></div>}
           </div>

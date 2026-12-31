@@ -268,3 +268,15 @@ it('somebody who arrives in the middle of the contest gets the smallest team and
   f = act(f, 'tard', { t: 'join', name: 'Tard', emoji: 'x' }, 1, r); const p = P(f.s, 'tard')!; expect(f.s.teams.map((_, t) => f.s.players.filter((x) => x.team === t).length)).toEqual([6, 6, 6]); expect(waiting(f.s)).toContain('tard');
   f = act(f, 'tard', { t: 'ans', x: f.s.g!.x, v: 'p1' }, 2, r); expect(f.s.g!.ans[p.id]).toBe('p1');
 });
+it('milionari, one per team: the chosen one answers, the rest are the audience, and the points are the same', () => {
+  const r = seeded(31); let f = act(party(9, r), null, { t: 'ctl', c: 'solo', a: true }, 0, r); f = act(f, null, { t: 'ctl', c: 'start', a: 'milio' }, 0, r); expect(f.s.g!.st).toBe('pick'); const T = (id: string) => P(f.s, id)!.team, ids = f.s.players.map((p) => p.id), of = (t: number) => ids.filter((x) => T(x) === t);
+  const [a, m] = of(0); f = act(f, a, { t: 'champ', x: f.s.g!.x }, 0, r); f = act(f, null, { t: 'ctl', c: 'next', a: f.s.g!.x }, 0, r); const ch: string[] = f.s.g!.d.champs; expect(ch[0]).toBe(a); expect(ch.map(T)).toEqual([0, 1, 2]); expect(f.s.g!.st).toBe('q'); expect([...waiting(f.s)].sort()).toEqual([...ch].sort());
+  // the audience votes apart, once, and has no lifelines
+  const x = f.s.g!.x; f = act(f, m, { t: 'ans', x, v: 2 }, 1, r); expect(f.s.g!.ans[m]).toBeUndefined(); expect(f.s.g!.d.aud[m]).toBe(2); expect(act(f, m, { t: 'ans', x, v: 1 }, 1, r)).toBe(f); expect(act(f, m, { t: 'life', x, k: 'ff' }, 1, r)).toBe(f); expect(act(f, m, { t: 'champ', x }, 1, r)).toBe(f);
+  // the one who plays loses the connection: a teammate takes over, with the lifelines that are left
+  f = act(f, a, { t: 'life', x, k: 'ff' }, 1, r); f = tick(f, ids.filter((i) => i !== a), 2, r); f = act(f, m, { t: 'champ', x }, 2, r); expect(f.s.g!.d.champs[0]).toBe(m); expect(f.s.g!.d.hide[m].length).toBe(2); expect(act(f, m, { t: 'life', x, k: 'ff' }, 2, r)).toBe(f); f = tick(f, ids, 3, r);
+  for (let i = 0; i < 15; i++) { const g = f.s.g!, d = g.d; expect(g.r).toBe(i); for (const id of d.champs) f = act(f, id, { t: 'ans', x: g.x, v: T(id) === 0 ? d.ok : (d.ok + 1) % 4 }, 4, r); expect(f.s.g!.st).toBe('r'); f = act(f, null, { t: 'ctl', c: 'next' }, 5, r); }
+  expect(f.s.g).toBeNull(); expect(f.s.teams.map((t) => t.pts)).toEqual([1000, 0, 0]);
+  // back to everybody
+  f = act(f, null, { t: 'ctl', c: 'solo', a: false }, 6, r); f = act(f, null, { t: 'ctl', c: 'start', a: 'milio' }, 6, r); expect(f.s.g!.st).toBe('q'); expect(waiting(f.s).length).toBe(9);
+});

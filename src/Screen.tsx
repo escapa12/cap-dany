@@ -137,7 +137,7 @@ function Stage({ h, s }: { h: Host; s: S }) {
         <Bars rows={Object.keys(d.votes).sort((a, b) => d.votes[b] - d.votes[a]).slice(0, 6).map((id) => ({ k: id, label: <><Face p={pl(s, id)} /> {nm(id)}</>, n: d.votes[id], hit: d.imp.includes(id) }))} /></>}
       {k === 'porra/write' && <><h1 class="q">Què passarà el 2027?</h1><p class="mid">Ompliu la porra al mòbil. Quan hi siguin totes, mirem els resultats.</p><div class="chips mid">{s.players.filter((p) => p.phone).map((p) => <Chip s={s} p={p} on={!!g.ans[p.id]}>{g.ans[p.id] ? ' ✓' : ''}</Chip>)}</div></>}
       {k === 'porra/r' && <PorraTV h={h} s={s} />}
-      {g.st !== 'r' && g.k !== 'bomba' && !isDuel(g.k) && g.k !== 'aposta' && g.st !== 'pick' && !(g.k === 'reves' && g.st !== 'play') && k !== 'excusa/write' && <Ready s={s} />}
+      {g.st !== 'r' && g.k !== 'bomba' && !isDuel(g.k) && g.k !== 'aposta' && !g.d.champs && g.st !== 'pick' && !(g.k === 'reves' && g.st !== 'play') && k !== 'excusa/write' && <Ready s={s} />}
     </div>
   );
 }
@@ -201,10 +201,14 @@ function PorraTV({ h, s }: { h: Host; s: S }) {
       : rows.length ? <div class="porra">{rows.slice(0, 7).map((x) => <div class={x.who.length === top ? 'hit' : ''}><i style={{ width: (x.who.length / top) * 100 + '%' }} /><span class="vn">{p.t === 'p' && face(x.v)}<b>{x.v}</b></span><span class="by">{x.who.map(face)}</span><strong>{x.who.length}</strong></div>)}{rows.length > 7 && <small>I també: {rows.slice(7).map((x) => `${x.v} (${x.who.length})`).join(', ')}</small>}</div> : <p class="xl">Ningú no s'ha mullat.</p>}
     {d.i === PORRA.length - 1 && h.full.h.porra && <button class="btn" onClick={() => download(h.full.h.porra!)}>⬇️ Guardar la porra per comprovar-la d'aquí un any</button>}</div>;
 }
+/** Milionari, one per team: who sits down. */
+const Champs = ({ s }: { s: S }) => <div class="stack mid"><h1 class="q">Qui seu a la cadira?</h1><div class="milt wide">{s.teams.map((t, i) => { const p = pl(s, s.g!.d.champs[i]); return s.players.some((x) => x.phone && x.team === i) && <div class="card" style={tcol(s, i)}><h2 class="tc">{t.emoji} {t.name}</h2><div class="huge">{p ? <Face p={p} big /> : '🪑'}</div><b class="xl">{p?.name ?? 'Falta algú'}</b></div>; })}</div><p class="xl">Qui hi vulgui jugar, que toqui «Hi jugo jo» al mòbil. Respondrà totes les preguntes. La resta fareu de públic.</p><p>Si un equip no es decideix, tria la sort.</p></div>;
 function MilioTV({ s }: { s: S }) {
-  const g = s.g!, d = g.d, end = g.st === 'r', last = end && g.r === g.n - 1, top = Object.keys(d.hits).filter((id) => pl(s, id)).sort((a, b) => d.hits[b] - d.hits[a]), best = d.hits[top[0]] ?? 0;
+  const g = s.g!, d = g.d; if (g.st === 'pick') return <Champs s={s} />;
+  const end = g.st === 'r', last = end && g.r === g.n - 1, top = Object.keys(d.hits).filter((id) => pl(s, id)).sort((a, b) => d.hits[b] - d.hits[a]), best = d.hits[top[0]] ?? 0;
   if (last && d.show !== false && best > 0) return <><h1 class="q">{d.q}</h1><p class="mid xl">✅ <b>{d.o[d.ok]}</b></p><h2 class="mid">Els milionaris de la nit</h2><div class="mates rich">{top.slice(0, 6).map((id) => <span class={d.hits[id] === best ? 'tc' : ''} style={tcol(s, pl(s, id)?.team)}><Face p={pl(s, id)} big />{pl(s, id)?.name}<b>{d.hits[id]} de {g.n}</b></span>)}</div></>;
   return <><div class="ladder">{Array.from({ length: g.n }, (_, i) => <i class={'t' + milTier(i) + (i < g.r || (end && i === g.r) ? ' on' : i === g.r ? ' cur' : '')}>{i + 1}</i>)}</div><p class="mid muted">Val fins a {val(g, MIL_PTS[milTier(g.r)])} punts per equip</p><h1 class="q">{d.q}</h1>
+    {d.champs && !end && <p class="mid xl star">{d.champs.map((id: string | null) => { const p = pl(s, id!); return p && <span class="star" style={tcol(s, p.team)}><Face p={p} /> <b class="tc">{p.name}</b> {g.ans[p.id] !== undefined ? '🔒' : s.on.includes(p.id) ? '🤔' : '📵'}</span>; })}</p>}
     {!end && callers(s).length > 0 && <p class="mid xl star">{callers(s).map((id) => <span class="star"><Face p={pl(s, id)} />{d.tel[id] ? '📞' : '🙋'}</span>)} {d.ext ? 'Temps extra per als comodins' : 'Fent servir comodins'}…</p>}
     <div class="mil">{d.o.map((o: string, i: number) => <div class={'card' + (end && i === d.ok ? ' ok' : end ? ' gone' : '')}><b>{'ABCD'[i]}</b><span>{o}{end && <span class="by">{s.players.filter((p) => d.votes[p.id] === i).map((p) => <Face p={p} />)}</span>}</span></div>)}</div></>;
 }

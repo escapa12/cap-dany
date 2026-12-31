@@ -153,8 +153,10 @@ function begin(f: Full, now: number, r: Rnd) {
       d.card = null; d.i = 0; d.hits = []; return step(g, 'ready', now);
     }
     case 'milio': {
+      d.hits ??= {}; if (s.solo && !g.r && !d.champs) d.champs = s.teams.map(() => null);
+      if (d.champs && !d.champs.some(Boolean)) return step(g, 'pick', now); // first, who plays for each team
       const [t, ...o] = draw(h, 'mil' + milTier(g.r), MIL[milTier(g.r)], 1, r)[0].split('|');
-      d.q = t; d.o = shuffle(o, r); d.ok = d.o.indexOf(o[0]); d.hits ??= {}; d.used ??= {}; d.hide = {}; d.pub = {}; d.tel = {}; d.ext = false; d.votes = {};
+      d.q = t; d.o = shuffle(o, r); d.ok = d.o.indexOf(o[0]); d.used ??= {}; d.hide = {}; d.pub = {}; d.tel = {}; d.ext = false; d.votes = {}; d.aud = {};
       return step(g, 'q', now, 40);
     }
     case 'aposta': {
@@ -260,9 +262,10 @@ export function next(f: Full, now: number, r: Rnd) {
       const n = d.hits.reduce((a: number, x: any) => a + (x.v === 'ok' ? 1 : x.v === 'bomb' ? -1 : 0), 0);
       g.gain[d.team] = n * val(g); bonus(s, d.guess, Math.max(0, n) * val(g)); for (const x of d.hits) if (x.v === 'ok') bonus(s, x.who, val(g)); d.card = null; bank(s, g); return step(g, 'r', now);
     }
+    case 'milio/pick': for (const t of teamsIn(s)) d.champs[t] ??= rotate(s, g, t, 1, 't' + t, r)[0]; return begin(f, now, r);
     case 'milio/q': {
       // whoever is here and doesn't answer counts as wrong
-      const all = [...new Set([...live(s).map((p) => p.id), ...Object.keys(g.ans)])], hits = all.filter((id) => g.ans[id] === d.ok);
+      const all: Pid[] = d.champs ? d.champs.filter((id: Pid | null) => P(s, id)) : [...new Set([...live(s).map((p) => p.id), ...Object.keys(g.ans)])], hits = all.filter((id) => g.ans[id] === d.ok);
       for (const id of hits) d.hits[id] = (d.hits[id] ?? 0) + 1;
       d.votes = { ...g.ans }; share(s, g, hits, all, MIL_PTS[milTier(g.r)]); bank(s, g); return step(g, 'r', now);
     }
@@ -348,6 +351,10 @@ function launch(f: Full, k: GameId, rounds: number, now: number, r: Rnd, show: b
 
 /** L'excusa: who has already sent the answer of this team. The first one counts. */
 export const excuseOf = (s: S, t: number): Pid | undefined => Object.keys(s.g!.ans).find((id) => P(s, id)?.team === t);
+/** Milionari: does this person answer for real, or are they the audience? */
+export const plays = (g: Game, id: Pid) => !g.d.champs || g.d.champs.includes(id);
+/** Milionari, one per team: somebody else can take the place of whoever has lost the connection. */
+export const canTake = (s: S, id: Pid): boolean => { const g = s.g, t = P(s, id)?.team; if (g?.k !== 'milio' || !g.d.champs || t === undefined || g.d.champs.includes(id)) return false; const c = g.d.champs[t]; return g.st === 'pick' || !P(s, c) || (!s.on.includes(c) && g.ans[c] === undefined); };
 /** Milionari: who has extra time (the call or the audience) and hasn't answered yet. */
 export const callers = (s: S): Pid[] => (s.g?.k === 'milio' && s.g.st === 'q' ? [...new Set([...Object.keys(s.g.d.tel), ...Object.keys(s.g.d.pub)])].filter((id) => s.g!.ans[id] === undefined && P(s, id)) : []);
 /** Pids whose answer ends the step early. Empty = nobody, wait for «Següent». */
@@ -356,7 +363,7 @@ export function waiting(s: S): Pid[] {
   switch (g.k + '/' + g.st) {
     case 'majoria/q': case 'impostor/vote': case 'cancons/q': case 'whats/q': return on;
     // whoever has made the call may be out of the app looking for the answer: wait for them all the same
-    case 'milio/q': return d.ext ? [...Object.keys(d.tel), ...Object.keys(d.pub)] : [...new Set([...on, ...callers(s)])];
+    case 'milio/q': return d.ext ? [...Object.keys(d.tel), ...Object.keys(d.pub)] : [...new Set([...on.filter((id) => plays(g, id)), ...callers(s)])];
     case 'reves/rec': return [d.reader];
     case 'reves/try': return [d.who];
     case 'excusa/write': return on.filter((id) => d.pair.includes(P(s, id)?.team) && !excuseOf(s, P(s, id)!.team));
@@ -376,7 +383,7 @@ function valid(s: S, id: Pid, v: any): boolean {
     case 'majoria/q': return !!P(s, v);
     case 'cancons/q': return !g.ans[id] && songList().includes(v);
     case 'pixels/q': case 'whats/q': return !g.ans[id] && d.co.includes(v);
-    case 'milio/q': return g.ans[id] === undefined && Number.isInteger(v) && v >= 0 && v < 4 && !d.hide[id]?.includes(v) && (!d.ext || !!d.tel[id] || !!d.pub[id]);
+    case 'milio/q': return plays(g, id) && g.ans[id] === undefined && Number.isInteger(v) && v >= 0 && v < 4 && !d.hide[id]?.includes(v) && (!d.ext || !!d.tel[id] || !!d.pub[id]);
     case 'reves/rec': return id === d.reader;
     case 'reves/try': return id === d.who;
     case 'excusa/write': return typeof v === 'string' && !!v.trim() && d.pair.includes(P(s, id)?.team) && !excuseOf(s, P(s, id)!.team);
@@ -397,6 +404,7 @@ export type Act =
   | { t: 'champ'; x: number }
   | { t: 'life'; x: number; k: 'ff' | 'pub' | 'tel' }
   | { t: 'choose'; k: GameId }
+  | { t: 'solo'; v: boolean }
   | { t: 'bet'; x: number; v: number; lock?: boolean }
   | { t: 'tpick'; x: number; v: number }
   | { t: 'go'; x: number }
@@ -427,6 +435,7 @@ export function act(f0: Full, who: Pid | null, a: Act, now: number, r: Rnd = Mat
   const p = P(s, who); if (!p) return f0;
   if (a.t === 'face') { if (!/^data:image\/(webp|png|jpeg);base64,/.test(a.d) || a.d.length > 60000) return f0; (h.faces ??= {})[p.id] = a.d; p.fv = (p.fv ?? 0) + 1; return f; }
   if (a.t === 'team') { const n = String(a.name).trim().slice(0, 22), t = s.teams[p.team]; if (g || !n) return f0; t.name = n; t.named = true; if (a.emoji) t.emoji = String(a.emoji).slice(0, 8); return f; }
+  if (a.t === 'solo') { if (g || !s.show?.on || s.show.by !== p.team || !s.show.opts.includes('milio')) return f0; s.solo = !!a.v; return f; }
   if (a.t === 'choose') { if (g || s.phase !== 'menu' || !s.show?.on || s.show.by !== p.team || !s.show.opts.includes(a.k)) return f0; s.show.sel = a.k; return f; }
   if (!g || a.x !== g.x) return f0;
   if (a.t === 'ans' && g.k === 'pixels') {
@@ -435,6 +444,7 @@ export function act(f0: Full, who: Pid | null, a: Act, now: number, r: Rnd = Mat
     if (!d.trap && a.v === d.right) { d.win = { pid: p.id, p: val(g, quizPts(now - d.t0, 'pixels') / 5) }; next(f, now, r); return f; }
     d.no.push(a.v); d.tries.push({ pid: p.id, v: a.v }); d.lock = p.team; if (d.no.length >= d.co.length) next(f, now, r); return f;
   }
+  if (a.t === 'ans' && g.k === 'milio' && g.st === 'q' && !plays(g, p.id)) { if (g.d.aud[p.id] !== undefined || ![0, 1, 2, 3].includes(a.v)) return f0; g.d.aud[p.id] = a.v; return f; } // the audience
   if (a.t === 'ans') { if (!valid(s, p.id, a.v)) return f0; g.ans[p.id] = isQuiz(g.k) ? { v: a.v, p: val(g, quizPts(now - g.d.t0, g.k) / 5) } : a.v; }
   else if (a.t === 'bomb') {
     if (g.k !== 'bomba' || g.st !== 'play' || a.i !== g.d.i) return f0;
@@ -452,7 +462,7 @@ export function act(f0: Full, who: Pid | null, a: Act, now: number, r: Rnd = Mat
     if (g.k !== 'reves' || !(g.st === 'try' ? g.d.who === p.id : g.st === 'play' && g.d.team === p.team)) return f0; g.d.rp++; return f;
   } else if (a.t === 'go') { if (g.k !== 'bomba' || g.st !== 'ready' || g.d.team !== p.team) return f0; next(f, now, r); return f; }
   else if (a.t === 'life') {
-    if (g.k !== 'milio' || g.st !== 'q' || g.ans[p.id] !== undefined || !['ff', 'pub', 'tel'].includes(a.k) || g.d.ext) return f0; const u = (g.d.used[p.id] ??= []); if (u.includes(a.k)) return f0;
+    if (g.k !== 'milio' || g.st !== 'q' || !plays(g, p.id) || g.ans[p.id] !== undefined || !['ff', 'pub', 'tel'].includes(a.k) || g.d.ext) return f0; const u = (g.d.used[p.id] ??= []); if (u.includes(a.k)) return f0;
     if (a.k === 'ff') g.d.hide[p.id] = shuffle([0, 1, 2, 3].filter((i) => i !== g.d.ok), r).slice(0, 2); else if (a.k === 'pub') g.d.pub[p.id] = true; else g.d.tel[p.id] = true;
     u.push(a.k); return f;
   } else if (a.t === 'bet') {
@@ -462,6 +472,10 @@ export function act(f0: Full, who: Pid | null, a: Act, now: number, r: Rnd = Mat
     // one answer per team: anybody can change it until time is up
     if (g.k !== 'aposta' || g.st !== 'q' || !(a.v >= 0 && a.v < 4)) return f0; g.d.pick[p.team] = a.v; return f;
   } else if (a.t === 'champ' && g.k === 'bomba') { if (g.st !== 'ready' || p.team !== g.d.team) return f0; g.d.guess = p.id; return f;
+  } else if (a.t === 'champ' && g.k === 'milio') {
+    if (!canTake(s, p.id)) return f0; const c = g.d.champs[p.team]; g.d.champs[p.team] = p.id; if (g.st === 'pick') return f;
+    // takes over with the lifelines that are left
+    g.d.used[p.id] = [...(g.d.used[c] ?? [])]; for (const k of ['hide', 'pub', 'tel']) if (g.d[k][c]) { g.d[k][p.id] = g.d[k][c]; delete g.d[k][c]; } delete g.d.aud?.[p.id]; return f;
   } else if (a.t === 'champ') { if (!isDuel(g.k) || g.st !== 'pick') return f0; g.d.champs[p.team] = p.id; return f; }
   else if (a.t === 'duel') { if (!isDuel(g.k) || g.st !== 'play' || !g.d.champs.includes(p.id) || g.d.res[p.id] || !Number.isFinite(a.score)) return f0; g.d.res[p.id] = { score: a.score, txt: String(a.txt).slice(0, 40) }; }
   if (g.k === 'excusa' && g.st === 'write' ? g.d.pair.every((t: number) => excuseOf(s, t)) : allIn(s)) next(f, now, r);
@@ -541,6 +555,7 @@ function ctl(f: Full, a: { c: string; a?: any; b?: any }, now: number, r: Rnd): 
       s.phase = s.phase === 'lobby' && teamsIn(s).some((t) => !s.teams[t].named) ? 'names' : 'menu'; s.mixed = true; if (a.c === 'concurs' && (!s.show!.done.length || s.show!.opts.length)) { const sel = s.show!.sel, was = s.show!.opts; if (!was.length || was.some((k) => !playable(f, k))) plan(f, r); else s.show!.sel = sel; } return true;
     }
     case 'choose': if (s.g || !s.show?.on || !s.show.opts.includes(a.a)) return false; s.show.sel = a.a; return true;
+    case 'solo': if (s.g) return false; s.solo = !!a.a; return true;
     case 'go': if (s.g || !s.show?.on || !s.show.sel || !playable(f, s.show.sel)) return false; launch(f, s.show.sel, 0, now, r, true); return true;
     case 'pass': { const sh = s.show; if (s.g || !sh?.on || !sh.opts.length) return false; for (const k of sh.sel ? [sh.sel] : [sh.opts[0]]) sh.done.push({ k, win: null, pts: [] }); plan(f, r); return true; }
     case 'last': { const sh = s.show; if (s.g || !sh?.on || sh.done.some((x) => x.k === 'aposta')) return false; sh.opts = ['aposta']; sh.sel = 'aposta'; sh.by = null; return true; }
