@@ -4,7 +4,7 @@ import qrcode from 'qrcode-generator';
 import { dropPic, forget, getPic, Host, savePic, saved } from './host';
 import { playSong, primeMusic, stopSong, warmMusic } from './music';
 import { LOCAL } from './net';
-import { best, duelDef, GAMES, isDuel, isQuiz, SAFE, stake, PIX_S, GUESS, wordsOf, excuseOf, MISS, ranking, type Act } from './engine';
+import { best, duelDef, GAMES, isDuel, isQuiz, SAFE, stake, PIX_S, GUESS, porraRows, wordsOf, excuseOf, MISS, ranking, type Act } from './engine';
 import { bg, musicOn, setMusic } from './bg';
 import { play, reversed, running, sfx, unlock } from './audio';
 import { Bars, Chip, Face, NameFace, Clock, Controls, Menu, pl, Ready, Scores, tcol, Try, TeamsEdit, useSub, useTick } from './ui';
@@ -12,6 +12,7 @@ import { Count, TempoChart, Watch } from './duels';
 import { Tags } from './mida/Mida';
 import { fmtSize, midaQ } from './mida/mida';
 import { download } from './porra';
+import { PORRA } from './bank/altres';
 import { appFaces, faceOf, loadPhoto } from './faces';
 import type { Own, S } from './types';
 
@@ -105,7 +106,8 @@ function Stage({ h, s }: { h: Host; s: S }) {
       {k === 'majoria/r' && <><h1 class="q">{d.q}</h1>{d.top.length ? <p class="mid xl">{d.top.map((id: string) => <span class="star"><Face p={pl(s, id)} big /> {nm(id)}</span>)}</p> : <p class="mid xl">Cap acord. Tothom és sospitós.</p>}
         <Bars rows={Object.keys(d.votes).sort((a, b) => d.votes[b] - d.votes[a]).slice(0, 7).map((id) => ({ k: id, label: <><Face p={pl(s, id)} /> {nm(id)}</>, n: d.votes[id], hit: d.top.includes(id) }))} /></>}
       {g.k === 'bomba' && <div class="stack mid" style={tcol(s, d.team)}>
-        <h1 class="tc">{s.teams[d.team].emoji} {s.teams[d.team].name}</h1><p class="xl"><b>{nm(d.who)}</b> {g.st === 'ready' ? 'fa endevinar. Rivals, a prop amb el botó de BOMBA.' : g.st === 'play' ? 'parla. Endevineu!' : 'ja pot respirar.'}</p>
+        <h1 class="tc">{s.teams[d.team].emoji} {s.teams[d.team].name}</h1>{g.st === 'ready' ? <><p class="xl star"><Face p={pl(s, d.guess)} big /> Endevina <b>{nm(d.guess)}</b></p><p>Si hi vol anar algú altre de l'equip, que toqui «Vull endevinar jo». Els companys parlaran per torns, un cada paraula. Rivals, a punt amb el botó de BOMBA.</p></>
+          : g.st === 'play' ? <p class="xl star"><Face p={pl(s, d.who)} big /> <b>{nm(d.who)}</b>&nbsp;parla&nbsp; → &nbsp;<Face p={pl(s, d.guess)} big /> <b>{nm(d.guess)}</b>&nbsp;endevina</p> : <p class="xl"><b>{nm(d.guess)}</b> ja pot respirar.</p>}
         {g.st !== 'ready' && <><div class={'huge' + (d.hits[d.hits.length - 1]?.v === 'bomb' && g.st === 'play' ? ' shake' : '')} key={d.hits.length}>{d.hits.reduce((a: number, x: any) => a + (x.v === 'ok' ? 1 : x.v === 'bomb' ? -1 : 0), 0)}</div>
           <div class="chips mid">{d.hits.map((x: any) => <span class={'chip v-' + x.v}>{({ ok: '✅', pass: '⏭️', bomb: '💣' } as any)[x.v]} {x.w}{x.v === 'bomb' && <small> ({x.by})</small>}</span>)}</div></>}</div>}
       {(isDuel(g.k) || k === 'milio/pick') && <Duel h={h} s={s} />}
@@ -121,8 +123,8 @@ function Stage({ h, s }: { h: Host; s: S }) {
       {k === 'impostor/guess' && <><h1 class="q">Enxampat: {d.caught.map(nm).join(' i ')}!</h1><p class="mid">Última oportunitat: si endevina la paraula, salva l'honor.</p></>}
       {k === 'impostor/r' && <><p class="mid xl">La paraula era <b>{d.word}</b></p><h1 class="q">{d.imp.length > 1 ? 'Impostors' : 'Impostor'}: {d.imp.map((id: string) => `${nm(id)} ${d.caught.includes(id) ? (d.guess[id] ? '(enxampat, però l\'ha endevinada)' : '(enxampat)') : '(se n\'ha sortit!)'}`).join(' · ')}</h1>
         <Bars rows={Object.keys(d.votes).sort((a, b) => d.votes[b] - d.votes[a]).slice(0, 6).map((id) => ({ k: id, label: <><Face p={pl(s, id)} /> {nm(id)}</>, n: d.votes[id], hit: d.imp.includes(id) }))} /></>}
-      {k === 'porra/write' && <><h1 class="q">Què passarà el 2027?</h1><p class="mid">Ompliu la porra al mòbil. No es veurà res fins al 31 de desembre de 2027.</p><div class="chips mid">{s.players.filter((p) => p.phone).map((p) => <Chip s={s} p={p} on={!!g.ans[p.id]}>{g.ans[p.id] ? ' ✓' : ''}</Chip>)}</div></>}
-      {k === 'porra/r' && <div class="stack mid"><div class="huge">🔐</div><h1>{d.n} {d.n === 1 ? 'porra segellada' : 'porres segellades'}</h1><p>Baixa el fitxer i guarda'l bé (envia'l al grup, per exemple). D'aquí un any s'obre a la mateixa web.</p>{h.full.h.porra && <button class="btn main" onClick={() => download(h.full.h.porra!)}>⬇️ Baixar la porra</button>}</div>}
+      {k === 'porra/write' && <><h1 class="q">Què passarà el 2027?</h1><p class="mid">Ompliu la porra al mòbil. Quan hi siguin totes, mirem els resultats.</p><div class="chips mid">{s.players.filter((p) => p.phone).map((p) => <Chip s={s} p={p} on={!!g.ans[p.id]}>{g.ans[p.id] ? ' ✓' : ''}</Chip>)}</div></>}
+      {k === 'porra/r' && <PorraTV h={h} s={s} />}
       {g.st !== 'r' && g.k !== 'bomba' && !isDuel(g.k) && g.k !== 'aposta' && g.st !== 'pick' && !(g.k === 'reves' && g.st !== 'play') && k !== 'excusa/write' && <Ready s={s} />}
     </div>
   );
@@ -165,8 +167,8 @@ function Quiz({ h, s }: { h: Host; s: S }) {
   const g = s.g!, d = g.d, end = g.st === 'r', by = Object.keys(g.ans).filter((id) => id !== d.me && g.ans[id].v === d.right).sort((a, b) => g.ans[b].p - g.ans[a].p);
   return <div class="quiz"><div>{g.k === 'cancons' ? <Song s={s} /> : g.k === 'pixels' ? <Pixels h={h} s={s} /> : <blockquote class="wa">{d.msg}</blockquote>}</div>
     <div class="stack">{!end && <h1>{g.k === 'cancons' ? 'Quina cançó és?' : g.k === 'pixels' ? 'Qui és?' : 'Qui ho ha escrit?'}</h1>}{end && <h1>{g.k === 'whats' && <NameFace s={s} n={d.right} />} {d.trap ? <>🪤 Trampa! Era {d.right}</> : d.right}</h1>}
-      {!end && !d.co && <p class="xl">Escriviu el títol o el grup al mòbil i trieu-la.</p>}
-      {!end && d.co && <div class="opts">{d.co.map((c: string) => <span class={'card' + (d.no?.includes(c) ? ' gone' : '')}>{g.k === 'whats' && <NameFace s={s} n={c} />} {c}</span>)}</div>}
+      {!end && g.k === 'cancons' && <p class="xl">Escriviu el títol o el grup al mòbil. Al cap de 10 segons us sortiran sis opcions.</p>}
+      {!end && g.k !== 'cancons' && <div class="opts">{d.co.map((c: string) => <span class={'card' + (d.no?.includes(c) ? ' gone' : '')}>{g.k === 'whats' && <NameFace s={s} n={c} />} {c}</span>)}</div>}
       {g.k === 'pixels' && <>{!end && d.lock !== null && <p class="xl">🔒 <b>{s.teams[d.lock].name}</b>, bloquejats fins que un altre equip ho provi.</p>}{end && <p class="xl">{d.win ? <span class="star"><Face p={pl(s, d.win.pid)} big /> <b>{pl(s, d.win.pid)?.name}</b>&nbsp;+{d.win.p}</span> : d.trap ? 'Avui no hi és.' : 'Ningú. Quina vergonya.'}</p>}{d.tries.length > 0 && <div class="chips">{d.tries.map((x: any) => <Chip s={s} p={pl(s, x.pid)}> ha dit {x.v} · −{MISS}</Chip>)}</div>}</>}
       {end && g.k === 'whats' && <Votes s={s} />}
       {end && g.k === 'cancons' && (by.length ? <><p>L'han encertat:</p><div class="chips">{by.map((id) => <Chip s={s} p={pl(s, id)}> +{g.ans[id].p}</Chip>)}</div><small>Per a l'equip compta la mitjana de tots els seus membres.</small></> : <p class="xl">Ningú. Quina vergonya.</p>)}
@@ -177,6 +179,14 @@ function Votes({ s }: { s: S }) {
   const g = s.g!, d = g.d, who = (c: string) => s.players.filter((p) => g.ans[p.id]?.v === c), none = s.players.filter((p) => p.phone && !g.ans[p.id]), rows = [...(d.co as string[])].map((c) => ({ c, l: who(c) })).filter((x) => x.l.length || x.c === d.right).sort((a, b) => Number(b.c === d.right) - Number(a.c === d.right) || b.l.length - a.l.length);
   return <div class="votes">{rows.map((x) => <div class={'card' + (x.c === d.right ? ' ok' : '')}><span class="vn"><NameFace s={s} n={x.c} /> <b>{x.c}</b> {x.c === d.right && '✅'}</span><div class="chips">{x.l.length ? x.l.map((p) => <Chip s={s} p={p}>{x.c === d.right ? ` +${g.ans[p.id].p}` : ''}</Chip>) : <small>Ningú. Quina vergonya.</small>}</div></div>)}
     {none.length > 0 && <div class="card"><span class="vn"><b>Sense resposta</b></span><div class="chips">{none.map((p) => <Chip s={s} p={p} on={false} />)}</div></div>}<small>Se sumen els punts de tothom de l'equip.</small></div>;
+}
+function PorraTV({ h, s }: { h: Host; s: S }) {
+  const d = s.g!.d, p = PORRA[d.i], rows = porraRows(d.by, d.i), top = rows[0]?.who.length ?? 1, face = (n: string) => <NameFace s={s} n={n} />;
+  if (!d.by.length) return <p class="mid xl">Ningú no ha enviat la porra.</p>;
+  return <div class="stack mid"><small>Pregunta {d.i + 1} de {PORRA.length}</small><h1 class="q">{p.q}</h1>
+    {p.t === 't' ? <div class="preds">{d.by.filter((b: any) => b.a[d.i]).map((b: any) => <div class="card"><b>{face(b.name)} {b.name}</b> {b.a[d.i]}</div>)}</div>
+      : rows.length ? <div class="porra">{rows.slice(0, 7).map((x) => <div class={x.who.length === top ? 'hit' : ''}><i style={{ width: (x.who.length / top) * 100 + '%' }} /><span class="vn">{p.t === 'p' && face(x.v)}<b>{x.v}</b></span><span class="by">{x.who.map(face)}</span><strong>{x.who.length}</strong></div>)}{rows.length > 7 && <small>I també: {rows.slice(7).map((x) => `${x.v} (${x.who.length})`).join(', ')}</small>}</div> : <p class="xl">Ningú no s'ha mullat.</p>}
+    {d.i === PORRA.length - 1 && h.full.h.porra && <button class="btn" onClick={() => download(h.full.h.porra!)}>⬇️ Guardar la porra per comprovar-la d'aquí un any</button>}</div>;
 }
 function MilioTV({ s }: { s: S }) {
   const g = s.g!, d = g.d, end = g.st === 'r', nm = (id: string) => pl(s, id)?.name;
@@ -224,6 +234,6 @@ function Settings({ h, url, act, close, onNew }: { h: Host; url: string; act: (a
     <Guests act={act} now={h.full.h.own.guests ?? ''} onDone={close} />
     <Pics h={h} act={act} />
     <h3>Corregir punts</h3>{s.teams.map((t, i) => <div class="row"><span class="grow">{t.emoji} {t.name}: <b>{t.pts}</b></span><button class="btn sq" onClick={() => act({ t: 'ctl', c: 'pts', a: i, b: -1 })}>−</button><button class="btn sq" onClick={() => act({ t: 'ctl', c: 'pts', a: i, b: 1 })}>+</button></div>)}
-    {h.full.h.porra && <button class="btn" onClick={() => download(h.full.h.porra!)}>⬇️ Baixar la porra segellada</button>}
+    {h.full.h.porra && <button class="btn" onClick={() => download(h.full.h.porra!)}>⬇️ Baixar la porra</button>}
     <button class="btn ghost" onClick={() => { if (confirm('Es perdran els punts, els jugadors i la porra si no l\'has baixada. Segur?')) onNew(); }}>Tancar la sala i fer-ne una de nova</button></div></div>;
 }

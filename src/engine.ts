@@ -9,18 +9,18 @@ import { FACES_FAMOUS, IMPOSTOR, lines, PORRA, QUESTIONS, SITUATIONS } from './b
 export type Rnd = () => number;
 export const GAMES: Record<GameId, { name: string; emoji: string; how: string; when: string; n: number; /** just for fun: gives no points */ fora?: boolean; /** retired: not in the menu */ off?: boolean }> = {
   majoria: { name: 'Qui de nosaltres?', emoji: '🫵', when: 'Aperitiu', n: 10, how: 'Surt una pregunta i cadascú vota una persona des del mòbil. Puntues si votes com la majoria, no si tens raó.' },
-  bomba: { name: 'Paraula bomba', emoji: '💣', when: 'Després de sopar', n: 2, how: 'Un membre de l\'equip té 60 segons per fer endevinar paraules sense dir les prohibides. Els rivals les veuen i tenen el botó de BOMBA. Encert +1, bomba −1.' },
+  bomba: { name: 'Paraula bomba', emoji: '💣', when: 'Després de sopar', n: 2, how: 'Una persona de l\'equip endevina durant 60 segons. Els companys li fan endevinar paraules sense dir les prohibides: un cada paraula, per torns, i només la veu qui parla. Els rivals ho veuen tot i tenen el botó de BOMBA. Encert +1, bomba −1.' },
   duels: { name: 'Duels en directe', emoji: '⚔️', when: 'Entre jocs', n: 5, how: 'Cada equip envia un campió. Cinc proves ràpides: primer en surt només el títol, decidiu qui hi va i llavors s\'explica. Tothom ho segueix en directe a la pantalla. 5, 3 i 1 punts.' },
   reves: { name: 'Al revés', emoji: '🔄', when: 'Plat fort', n: 3, how: 'L\'app dona una frase secreta d\'un tema: frases fetes, pel·lícules, amics 2026… Algú la grava d\'amagat, l\'app la fa sonar al revés i el rival l\'ha d\'imitar davant de tothom. L\'app torna a girar la gravació i el seu equip ha d\'escriure quina frase era: 5 punts a la primera, 3 a la segona i 1 a la tercera.' },
   excusa: { name: 'L\'excusa', emoji: '🤥', when: 'Sobretaula', n: 2, how: 'Un equip fa de jurat i els altres escriuen la seva excusa. Hi pot escriure tothom, però de cada equip només compta la primera que s\'envia. El jurat les llegeix sense saber de qui són i cadascú vota. L\'equip més votat s\'endú 3 punts. Tots els equips fan de jurat les mateixes vegades.' },
   impostor: { name: 'L\'impostor', emoji: '🕵️', when: 'Fora de concurs', fora: true, n: 1, how: 'Tothom rep la mateixa paraula menys l\'impostor. Per torns, dieu una paraula que hi tingui relació. Després, voteu qui dissimula.' },
-  cancons: { name: 'Quina cançó és?', emoji: '🎵', when: 'Plat fort', n: 10, how: 'Sona un tros de cançó. Escriu el títol o el grup al mòbil i tria-la dels suggeriments. Com abans encertes, més punts. Només un intent.' },
+  cancons: { name: 'Quina cançó és?', emoji: '🎵', when: 'Plat fort', n: 10, how: 'Sona un tros de cançó. Escriu el títol o el grup al mòbil i tria-la dels suggeriments. Al cap de 10 segons, a qui encara no hagi respost li surten sis opcions. Com abans encertes, més punts. Només un intent.' },
   pixels: { name: 'Pixelats', emoji: '🟪', when: 'Plat fort', n: 10, how: 'Una foto pixelada que es va veient més clara. El primer que l\'encerta s\'endú els punts per al seu equip: 5 si és de seguida, 1 al final. Si falles, l\'equip perd 2 punts i queda bloquejat fins que un altre equip ho provi. Compte: hi ha trampes, gent que avui no hi és.' },
   whats: { name: 'Qui ho ha escrit?', emoji: '💬', when: 'Sobretaula', n: 10, how: 'Surt un missatge real del grup de WhatsApp. Qui el va escriure? Respon tothom i se sumen els punts de tot l\'equip. Com abans encertes, més punts. Només un intent.' },
   mida: { name: 'Qui la té més gran?', emoji: '📏', when: 'Entre jocs', n: 3, how: 'Un campió per equip. Surten dos objectes: el blau ja és a escala i cal posar el groc a la mida que toca. Tothom ho veu en directe. Guanya qui s\'hi acosta més.' },
   milio: { name: 'Qui vol ser milionari?', emoji: '🤑', when: 'Plat fort', n: 10, how: 'Un concursant per equip i deu preguntes, cada cop més difícils. Tres comodins: 50 %, el públic (vota el teu equip) i la trucada (tries un company). Si falles, caus fins a l\'últim nivell segur: el 3 o el 6. També et pots plantar.' },
   aposta: { name: 'L\'aposta final', emoji: '🎰', when: 'Per acabar', n: 1, how: 'Surt la temàtica. Cada equip aposta entre el 25 % i el 75 % dels seus punts. Després surt la pregunta: si l\'encerteu, els sumeu; si no, els perdeu.' },
-  porra: { name: 'La porra del 2027', emoji: '🔮', when: 'Abans de les campanades', n: 1, how: 'Prediccions secretes sobre l\'any que ve. Queden segellades fins al 31 de desembre de 2027. Avui no puntua.' },
+  porra: { name: 'La porra del 2027', emoji: '🔮', when: 'Abans de les campanades', n: 1, how: 'Cadascú fa les seves prediccions per al 2027: qui es casarà, qui tindrà un fill… Es pot triar més d\'una persona. Quan hi siguin totes, es miren els resultats i es guarden per comprovar-los d\'aquí un any. No puntua.' },
 };
 export const ORDER: GameId[] = ['majoria', 'cancons', 'bomba', 'duels', 'mida', 'milio', 'pixels', 'reves', 'whats', 'excusa', 'aposta', 'porra', 'impostor'];
 export const TEAMS = [
@@ -51,7 +51,7 @@ export const MISS = 2, JUDGE_PTS = 3;
 export const PASSES = 2; // Paraula bomba, per turn
 /** Six options, one try, more points the sooner. */
 export const isQuiz = (k: GameId) => k === 'cancons' || k === 'pixels' || k === 'whats';
-export const QUIZ_S = 30, LEVEL_S = 5, /** Pixelats: seconds of each step */ PIX_S = 3.5, /** songs: time to type before points go down */ TYPE_S = 5, /** messages: slower, there is something to read and everybody has to have time */ READ_S = 8, WHATS_S = 60;
+export const QUIZ_S = 30, LEVEL_S = 5, /** Pixelats: seconds of each step */ PIX_S = 3.5, /** songs: time to type before points go down */ TYPE_S = 5, /** songs: seconds before six options come up on the phones */ OPTS_S = 10, /** messages: slower, there is something to read and everybody has to have time */ READ_S = 8, WHATS_S = 60;
 export const quizPts = (ms: number, k?: GameId) => Math.max(1, 5 - Math.floor(Math.max(0, k === 'cancons' ? ms - TYPE_S * 1000 : ms) / ((k === 'pixels' ? PIX_S : k === 'whats' ? READ_S : LEVEL_S) * 1000)));
 /** Al revés: points for guessing at the first, second or third try */
 export const GUESS = [5, 3, 1];
@@ -123,7 +123,7 @@ function begin(f: Full, now: number, r: Rnd) {
   switch (g.k) {
     case 'majoria': d.q = draw(h, 'q', lines(QUESTIONS), 1, r, h.own.questions)[0]; return step(g, 'q', now, 40);
     case 'bomba': {
-      d.order ??= teamsIn(s); d.team = d.order[g.r % d.order.length]; d.who = rotate(s, g, d.team, 1, 't' + d.team, r)[0];
+      d.order ??= teamsIn(s); d.team = d.order[g.r % d.order.length]; d.guess = rotate(s, g, d.team, 1, 't' + d.team, r)[0]; d.who = null; d.line = [];
       d.card = null; d.i = 0; d.hits = []; return step(g, 'ready', now);
     }
     case 'milio': {
@@ -162,7 +162,7 @@ function begin(f: Full, now: number, r: Rnd) {
     case 'porra': return step(g, 'write', now);
     case 'cancons': {
       const all = lines(SONGS_IT), it = draw(h, 'it', all, 1, r)[0];
-      d.id = it.split('|')[0]; d.right = songLab(it); break;
+      d.id = it.split('|')[0]; d.right = songLab(it); d.co = shuffle([d.right, ...shuffle(songList().filter((x) => x !== d.right), r).slice(0, 5)], r); break;
     }
     case 'pixels': {
       const here = s.players.filter((p) => p.fv && h.faces?.[p.id]).map((p) => 'p' + p.id), pics = (h.pics ?? []).map((x) => 'x' + x.id);
@@ -189,8 +189,11 @@ function begin(f: Full, now: number, r: Rnd) {
 }
 /** «Name: message» */
 export const whatsList = (t: string) => lines(t).map((l) => /^([^:]{1,20}):\s*(.+)$/.exec(l)).filter((m): m is RegExpExecArray => !!m).map((m) => ({ n: m[1].trim(), t: m[2].slice(0, 280) }));
-export const counts = (f: Full) => ({ whats: whatsList(f.h.own.whats ?? '').length, pixels: f.s.players.filter((p) => p.fv && f.h.faces?.[p.id]).length + (f.h.pics?.length ?? 0) });
-const card = (f: Full, r: Rnd) => { const d = f.s.g!.d; d.card = cardOf(draw(f.h, 'w', lines(WORDS), 1, r, f.h.own.words)[0]); d.i++; };
+export const counts = (f: Full) => ({ whats: whatsList(f.h.own.whats ?? '').length, pixels: f.s.players.filter((p) => p.fv && f.h.faces?.[p.id]).length + (f.h.pics?.length ?? 0), porra: !!f.h.porra?.by.length && f.h.porra.q.length === PORRA.length });
+const card = (f: Full, r: Rnd) => { const d = f.s.g!.d; d.card = cardOf(draw(f.h, 'w', lines(WORDS), 1, r, f.h.own.words)[0]);
+  // every word, another teammate speaks; whoever has lost the connection is skipped
+  const on = live(f.s).map((p) => p.id), l: Pid[] = d.line; for (let k = 0; k < l.length; k++) { d.who = l[d.n % l.length]; d.n++; if (on.includes(d.who)) break; }
+  d.i++; };
 
 /** The most voted wins the points for its team, however many people the jury has. A tie: all of them win. */
 function verdict(s: S, g: Game) {
@@ -222,6 +225,7 @@ export function next(f: Full, now: number, r: Rnd) {
     for (const id of in_) bonus(s, id, got(id));
     bank(s, g); return step(g, 'r', now);
   }
+  if (g.k === 'porra' && g.st === 'r' && d.by.length && d.i < PORRA.length - 1) { d.i++; g.x++; return; } // results, one question at a time
   if (g.st === 'r') return more();
   switch (g.k + '/' + g.st) {
     case 'majoria/q': {
@@ -229,10 +233,10 @@ export function next(f: Full, now: number, r: Rnd) {
       d.votes = c; d.top = top >= 2 ? Object.keys(c).filter((k) => c[k] === top) : [];
       share(s, g, Object.keys(g.ans).filter((id) => d.top.includes(g.ans[id])), Object.keys(g.ans), 3); bank(s, g); return step(g, 'r', now);
     }
-    case 'bomba/ready': card(f, r); return step(g, 'play', now, BOMB_MS / 1000);
+    case 'bomba/ready': d.line = shuffle(live(s).filter((p) => p.team === d.team && p.id !== d.guess), r).map((p) => p.id); if (!d.line.length) d.line = [d.guess]; d.n = 0; card(f, r); return step(g, 'play', now, BOMB_MS / 1000);
     case 'bomba/play': {
       const n = d.hits.reduce((a: number, x: any) => a + (x.v === 'ok' ? 1 : x.v === 'bomb' ? -1 : 0), 0);
-      g.gain[d.team] = n; bonus(s, d.who, Math.max(0, n)); d.card = null; bank(s, g); return step(g, 'r', now);
+      g.gain[d.team] = n; bonus(s, d.guess, Math.max(0, n)); for (const x of d.hits) if (x.v === 'ok') bonus(s, x.who, 1); d.card = null; bank(s, g); return step(g, 'r', now);
     }
     case 'milio/pick': {
       for (const t of teamsIn(s)) { d.champs[t] ??= rotate(s, g, t, 1, 't' + t, r)[0]; d.t[t] = { who: d.champs[t], st: 'in', lvl: 0, used: [] }; }
@@ -288,8 +292,9 @@ export function next(f: Full, now: number, r: Rnd) {
       for (const id of d.caught) if (g.ans[id] === d.word) { d.guess[id] = true; g.gain[P(s, id)!.team] += 2; bonus(s, id, 2); }
       bank(s, g); return step(g, 'r', now);
     case 'porra/write': {
-      const by = Object.keys(g.ans).filter((id) => Array.isArray(g.ans[id])).map((id) => ({ name: P(s, id)?.name ?? '?', a: g.ans[id].map((x: any) => String(x ?? '').slice(0, 200)) }));
-      h.porra = { at: now, code: s.code, q: PORRA.map((x) => x.q), by }; d.n = by.length; g.ans = {}; return step(g, 'r', now);
+      const cl = (x: any) => (Array.isArray(x) ? [...new Set(x.map((y) => String(y).trim().slice(0, 20)).filter(Boolean))].slice(0, 30) : String(x ?? '').trim().slice(0, 200));
+      const by = Object.keys(g.ans).filter((id) => Array.isArray(g.ans[id])).map((id) => ({ name: P(s, id)?.name ?? '?', a: g.ans[id].map(cl) }));
+      h.porra = { at: now, code: s.code, q: PORRA.map((x) => x.q), by }; d.by = by; d.i = 0; g.ans = {}; return step(g, 'r', now);
     }
   }
 }
@@ -386,7 +391,7 @@ export function act(f0: Full, who: Pid | null, a: Act, now: number, r: Rnd = Mat
     if ((a.v === 'bomb') === (p.team === g.d.team)) return f0; // only rivals press BOMBA…
     if (a.v !== 'bomb' && p.id !== g.d.who) return f0; // …and only the describer the other two
     if (a.v === 'pass' && g.d.hits.filter((x: any) => x.v === 'pass').length >= PASSES) return f0;
-    g.d.hits.push({ w: g.d.card.w, v: a.v, by: p.name }); card(f, r); return f;
+    g.d.hits.push({ w: g.d.card.w, v: a.v, by: p.name, who: g.d.who }); card(f, r); return f;
   } else if (a.t === 'guess') {
     // the team of the one who imitated writes the phrase: the app decides
     const v = String(a.v).trim().slice(0, 90); if (g.k !== 'reves' || g.st !== 'play' || p.team !== g.d.team || !bare(v) || g.d.tries.some((x: any) => bare(x.v) === bare(v))) return f0;
@@ -395,7 +400,7 @@ export function act(f0: Full, who: Pid | null, a: Act, now: number, r: Rnd = Mat
   } else if (a.t === 'again') {
     // play it once more on the screen
     if (g.k !== 'reves' || !(g.st === 'try' ? g.d.who === p.id : g.st === 'play' && g.d.team === p.team)) return f0; g.d.rp++; return f;
-  } else if (a.t === 'go') { if (g.k !== 'bomba' || g.st !== 'ready' || g.d.who !== p.id) return f0; next(f, now, r); return f; }
+  } else if (a.t === 'go') { if (g.k !== 'bomba' || g.st !== 'ready' || g.d.team !== p.team) return f0; next(f, now, r); return f; }
   else if (a.t === 'life') {
     const x = g.k === 'milio' && g.st === 'q' ? g.d.t.find((y: any) => y?.who === p.id && y.st === 'in') : null; if (!x || x.used.includes(a.k) || g.ans[p.id] !== undefined) return f0;
     if (a.k === 'ff') { const bad = shuffle([0, 1, 2, 3].filter((i) => i !== g.d.ok), r); x.hide = bad.slice(0, 2); }
@@ -411,6 +416,7 @@ export function act(f0: Full, who: Pid | null, a: Act, now: number, r: Rnd = Mat
   } else if (a.t === 'tpick') {
     // one answer per team: anybody can change it until time is up
     if (g.k !== 'aposta' || g.st !== 'q' || !(a.v >= 0 && a.v < 4)) return f0; g.d.pick[p.team] = a.v; return f;
+  } else if (a.t === 'champ' && g.k === 'bomba') { if (g.st !== 'ready' || p.team !== g.d.team) return f0; g.d.guess = p.id; return f;
   } else if (a.t === 'champ') { if ((!isDuel(g.k) && g.k !== 'milio') || g.st !== 'pick') return f0; g.d.champs[p.team] = p.id; return f; }
   else if (a.t === 'duel') { if (!isDuel(g.k) || g.st !== 'play' || !g.d.champs.includes(p.id) || g.d.res[p.id] || !Number.isFinite(a.score)) return f0; g.d.res[p.id] = { score: a.score, txt: String(a.txt).slice(0, 40) }; }
   if (g.k === 'excusa' && g.st === 'write' ? g.d.pair.every((t: number) => excuseOf(s, t)) : allIn(s)) next(f, now, r);
@@ -478,6 +484,9 @@ function ctl(f: Full, a: { c: string; a?: any; b?: any }, now: number, r: Rnd): 
       s.phase = 'game'; s.g = { k, r: 0, n: k === 'bomba' || k === 'reves' || k === 'excusa' ? n * teamsIn(s).length : n, st: '', x: Date.now() % 1e9, ans: {}, d: {}, gain: [] };
       s.log.push({ k, pts: s.teams.map(() => 0) }); begin(f, now, r); return true;
     }
+    // look at the predictions again
+    case 'porra': if (s.g || !h.porra?.by.length || h.porra.q.length !== PORRA.length) return false; s.phase = 'game'; s.g = { k: 'porra', r: 0, n: 1, st: 'r', x: now % 1e9, ans: {}, d: { by: h.porra.by, i: 0 }, gain: [] }; return true;
+    case 'back': if (s.g?.k !== 'porra' || s.g.st !== 'r' || !s.g.d.i) return false; s.g.d.i--; s.g.x++; return true;
     case 'skip': if (!s.g) return false; if (s.g.r + 1 < s.g.n) { s.g.r++; begin(f, now, r); } else finish(f); return true;
     case 'quit': if (!s.g) return false; finish(f); return true;
     // the first time, every team chooses its name before the games
@@ -514,3 +523,8 @@ export function tick(f0: Full, on: Pid[], now: number, r: Rnd = Math.random): Fu
 }
 export const ranking = (s: S) => s.teams.map((t, i) => ({ ...t, i })).sort((a, b) => b.pts - a.pts);
 export const best = (s: S): Player[] => [...s.players].filter((p) => p.phone).sort((a, b) => b.pts - a.pts);
+/** Results of one question of the predictions, the most named first. */
+export function porraRows(by: { name: string; a: (string | string[])[] }[], i: number) {
+  const m = new Map<string, string[]>(); for (const b of by) for (const x of ([] as string[]).concat(b.a[i] || [])) m.set(x, [...(m.get(x) ?? []), b.name]);
+  return [...m].map(([v, who]) => ({ v, who })).sort((a, b) => b.who.length - a.who.length || a.v.localeCompare(b.v, 'ca'));
+}

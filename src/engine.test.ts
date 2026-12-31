@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { act, answered, cardOf, GAMES, guestList, newFull, ORDER, P, same, songList, suggest, tick, waiting, REF, TAPS } from './engine';
+import { act, answered, cardOf, GAMES, guestList, newFull, ORDER, P, porraRows, same, songList, suggest, tick, waiting, REF, TAPS } from './engine';
 import { lines, IMPOSTOR, PORRA } from './bank/altres';
 import { BETS, FRASES, MIL } from './bank/tancat';
 import { WORDS } from './bank/paraules';
@@ -74,7 +74,7 @@ for (const k of ORDER) for (const n of [2, 3, 7, 14]) if (k !== 'excusa' || n > 
     now += 1000; const g = f.s.g;
     if (g.k === 'bomba' && g.st === 'play') {
       const rival = f.s.players.find((p) => p.team !== g.d.team)!;
-      f = act(f, g.d.who, { t: 'bomb', x: g.x, i: g.d.i, v: 'ok' }, now, r); f = act(f, g.d.who, { t: 'bomb', x: g.x, i: f.s.g!.d.i, v: 'ok' }, now, r);
+      f = act(f, g.d.who, { t: 'bomb', x: g.x, i: g.d.i, v: 'ok' }, now, r); f = act(f, f.s.g!.d.who, { t: 'bomb', x: g.x, i: f.s.g!.d.i, v: 'ok' }, now, r);
       f = act(f, rival.id, { t: 'bomb', x: g.x, i: f.s.g!.d.i, v: 'bomb' }, now, r);
       const same = act(f, g.d.who, { t: 'bomb', x: g.x, i: 1, v: 'ok' }, now, r); expect(same).toBe(f); // old card
       f = tick(f, f.s.on, now + 61000, r); expect(f.s.g!.gain[g.d.team]).toBe(1); continue;
@@ -89,6 +89,7 @@ for (const k of ORDER) for (const n of [2, 3, 7, 14]) if (k !== 'excusa' || n > 
   expect(f.s.g).toBeNull(); expect(f.s.phase).toBe('menu');
   f.s.log[0].pts.forEach((x, t) => { expect(Number.isFinite(x)).toBe(true); expect(f.s.teams[t].pts).toBe(x); });
   if (k === 'porra') expect(f.h.porra!.by).toEqual([{ name: 'J1', a: PORRA.map(() => 'a') }]);
+  if (k === 'porra') { f = act(f, null, { t: 'ctl', c: 'porra' }, now, r); expect(f.s.g!.st).toBe('r'); f = act(f, null, { t: 'ctl', c: 'next' }, now, r); expect(f.s.g!.d.i).toBe(1); f = act(f, null, { t: 'ctl', c: 'back' }, now, r); expect(f.s.g!.d.i).toBe(0); expect(porraRows([{ name: 'x', a: [['A', 'B']] }, { name: 'y', a: [['B']] }, { name: 'z', a: [''] }], 0)).toEqual([{ v: 'B', who: ['x', 'y'] }, { v: 'A', who: ['x'] }]); }
 });
 
 it('a phone that disconnects does not block the step', () => {
@@ -99,7 +100,7 @@ it('a phone that disconnects does not block the step', () => {
 });
 it('quiz: sooner is better, one try, and the team average counts', () => {
   const r = seeded(11); let f = act(party(6, r), null, { t: 'ctl', c: 'start', a: 'cancons', b: 1 }, 1000, r); const g = f.s.g!, d = g.d, bad = songList().find((x) => x !== d.right)!;
-  expect(act(f, 'p0', { t: 'ans', x: g.x, v: 'una altra cosa' }, 1001, r)).toBe(f); // only songs from the list
+  expect(new Set(d.co).size).toBe(6); expect(d.co).toContain(d.right); expect(act(f, 'p0', { t: 'ans', x: g.x, v: 'una altra cosa' }, 1001, r)).toBe(f); // only songs from the list
   const team = (t: number) => f.s.players.filter((p) => p.team === t).map((p) => p.id), [a, b] = team(0), [c, e] = team(1), [h, i] = team(2);
   const say = (id: string, v: string, ms: number) => { f = act(f, id, { t: 'ans', x: g.x, v }, 1000 + ms, r); };
   say(a, d.right, 1000); say(b, d.right, 12000); say(c, bad, 1000); say(c, d.right, 1500); say(e, d.right, 26000); say(h, bad, 100); say(i, bad, 27000);
@@ -210,4 +211,10 @@ it('whats: everybody answers, the author too, and the points of the team add up'
   const r = seeded(11); let f = act(party(9, r), null, { t: 'ctl', c: 'own', a: { whats: 'J0: hola' } }, 0, r); f = act(f, null, { t: 'ctl', c: 'start', a: 'whats', b: 1 }, 1000, r); const x = f.s.g!.x, bad = f.s.g!.d.co.find((n: string) => n !== 'J0');
   expect(waiting(f.s)).toContain('p0'); for (const p of f.s.players) f = act(f, p.id, { t: 'ans', x, v: p.team === 2 ? bad : 'J0' }, 1500, r);
   expect(f.s.g!.st).toBe('r'); expect(f.s.g!.gain).toEqual([15, 15, 0]);
+});
+it('bomba: one guesses all the turn, somebody else speaks at every word', () => {
+  const r = seeded(4); let f = act(party(12, r), null, { t: 'ctl', c: 'start', a: 'bomba' }, 0, r); const d0 = f.s.g!.d, team = f.s.players.filter((p) => p.team === d0.team).map((p) => p.id), want = team.find((x) => x !== d0.guess)!, riv = f.s.players.find((p) => p.team !== d0.team)!.id;
+  expect(act(f, riv, { t: 'champ', x: f.s.g!.x }, 1, r)).toBe(f); f = act(f, want, { t: 'champ', x: f.s.g!.x }, 1, r); expect(f.s.g!.d.guess).toBe(want); expect(act(f, riv, { t: 'go', x: f.s.g!.x }, 1, r)).toBe(f); f = act(f, want, { t: 'go', x: f.s.g!.x }, 1, r);
+  const who: string[] = []; for (let i = 0; i < 6; i++) { const g = f.s.g!; who.push(g.d.who); expect(act(f, want, { t: 'bomb', x: g.x, i: g.d.i, v: 'ok' }, 2, r)).toBe(f); f = act(f, g.d.who, { t: 'bomb', x: g.x, i: g.d.i, v: 'ok' }, 2, r); }
+  expect(who).not.toContain(want); expect(new Set(who).size).toBe(3); expect(who.slice(0, 3)).toEqual(who.slice(3));
 });
