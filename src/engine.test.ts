@@ -263,3 +263,8 @@ it('pixelats without pictures: with selfies, one round each, and only if there a
   const r = seeded(4); let f = party(6, r); const face = (i: number) => { f = act(f, 'p' + i, { t: 'face', d: 'data:image/jpeg;base64,AA' }, 0, r); }; [0, 1, 2].forEach(face); expect(playable(f, 'pixels')).toBe(false); face(3); face(4); expect(playable(f, 'pixels')).toBe(true);
   f = act(f, null, { t: 'ctl', c: 'start', a: 'pixels' }, 0, r); expect(f.s.g!.n).toBe(5); const seen = new Set<string>(); while (f.s.g) { seen.add(f.s.g.d.right); f = act(f, null, { t: 'ctl', c: 'next' }, 1, r); } expect(seen.size).toBe(5);
 });
+it('somebody who arrives in the middle of the contest gets the smallest team and can play at once', () => {
+  const r = seeded(9); let f = party(17, r); f.s.teams.forEach((t) => { t.named = true; }); const c = (x: string) => { f = act(f, null, { t: 'ctl', c: x }, 0, r); }; c('concurs'); c('go'); c('next'); c('next'); c('go'); expect(f.s.g!.k).toBe('majoria');
+  f = act(f, 'tard', { t: 'join', name: 'Tard', emoji: 'x' }, 1, r); const p = P(f.s, 'tard')!; expect(f.s.teams.map((_, t) => f.s.players.filter((x) => x.team === t).length)).toEqual([6, 6, 6]); expect(waiting(f.s)).toContain('tard');
+  f = act(f, 'tard', { t: 'ans', x: f.s.g!.x, v: 'p1' }, 2, r); expect(f.s.g!.ans[p.id]).toBe('p1');
+});

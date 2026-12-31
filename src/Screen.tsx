@@ -13,6 +13,7 @@ import { Count, TempoChart, Watch } from './duels';
 import { Tags } from './mida/Mida';
 import { fmtSize, midaQ } from './mida/mida';
 import { download } from './porra';
+import { forgetKey, hasKey, nit } from './nit';
 import { PORRA } from './bank/altres';
 import { appFaces, faceOf, loadPhoto } from './faces';
 import type { Own, S } from './types';
@@ -66,14 +67,21 @@ function Live({ h, onNew }: { h: Host; onNew: () => void }) {
   );
 }
 function Lobby({ h, s, url, act }: { h: Host; s: S; url: string; act: (a: Act) => void }) {
-  const n = s.players.length, ph = s.players.filter((p) => p.phone).length;
+  const priv = useNit(h), n = s.players.length, ph = s.players.filter((p) => p.phone).length;
   return <div class="lobby"><div class="stack mid"><QR url={url} /><div>Escaneja o entra a<br /><b>{url.replace(/^https?:\/\//, '')}</b></div><div class="bigcode">{s.code}</div></div>
-    <div class="stack">{!h.full.h.gf && <Guests act={act} now={h.full.h.own.guests ?? ''} open={!n} />}<h2>{n ? `${n} ${n === 1 ? 'persona' : 'persones'} a la sala` : 'Encara no hi ha ningú'}</h2><AppFaces h={h} act={act} /><TeamsEdit s={s} act={act} /><button class="btn main xl" disabled={ph < 2} onClick={() => act({ t: 'ctl', c: 'concurs' })}>{s.show?.done.length ? 'Continuar el concurs' : 'Començar el concurs'} ▶</button><button class="btn ghost" disabled={ph < 2} onClick={() => act({ t: 'ctl', c: 'chill' })}>Mode chill: trieu vosaltres què jugueu</button></div></div>;
+    <div class="stack">{priv.st === 'work' && !h.full.h.gf && <p class="card">Carregant els convidats…</p>}{(priv.st === 'clau' || priv.st === 'xarxa') && <div class="card row wrap"><span class="grow">{priv.st === 'clau' ? 'L\'enllaç d\'aquesta pantalla no és correcte: torna a obrir el que tens guardat.' : 'No s\'han pogut carregar els convidats. Mira la connexió.'}</span>{priv.st === 'clau' ? <button class="btn" onClick={() => { forgetKey(); location.reload(); }}>Seguir sense</button> : <button class="btn" onClick={priv.go}>Tornar-ho a provar</button>}</div>}{!h.full.h.gf && !hasKey() && <Guests act={act} now={h.full.h.own.guests ?? ''} open={!n} />}<h2>{n ? `${n} ${n === 1 ? 'persona' : 'persones'} a la sala` : 'Encara no hi ha ningú'}</h2><AppFaces h={h} act={act} /><TeamsEdit s={s} act={act} /><button class="btn main xl" disabled={ph < 2} onClick={() => act({ t: 'ctl', c: 'concurs' })}>{s.show?.done.length ? 'Continuar el concurs' : 'Començar el concurs'} ▶</button><button class="btn ghost" disabled={ph < 2} onClick={() => act({ t: 'ctl', c: 'chill' })}>Mode chill: trieu vosaltres què jugueu</button></div></div>;
+}
+/** Loads guests, faces, pictures and messages. */
+async function pack(p: any, act: (a: Act) => void, nit?: string) { const pics = []; for (const x of p.pics ?? []) { await savePic(x.id, x.d); pics.push({ id: x.id, n: x.n, g: x.g }); } act({ t: 'ctl', c: 'pack', a: { ...p, pics, nit } }); return pics; }
+/** What travels with the page for this browser, if it has the key. */
+function useNit(h: Host) {
+  const [st, set] = useState<'' | 'work' | 'clau' | 'xarxa'>(''), go = () => { if (!hasKey()) return; set('work'); nit(h.full.h.nit).then(async (x) => { if (x) await pack(x.p, (a) => h.do(a), x.v); set(''); }).catch((e) => set(e?.message === 'clau' ? 'clau' : 'xarxa')); };
+  useEffect(go, [h]); return { st, go };
 }
 function Guests({ act, now = '', open, onDone }: { act: (a: Act) => void; now?: string; open?: boolean; onDone?: () => void }) {
   const [t, set] = useState(now), [msg, setMsg] = useState('');
   return <details class="card" open={open || !!onDone}><summary>📋 Llista de convidats i cares</summary><div class="stack tight"><p class="muted">Un nom per línia. Entre parèntesis, el nom que té a Som joves, i l'app hi posarà la seva cara.</p>
-    <label class="btn main">📂 Carregar el fitxer de convidats<input type="file" accept=".json,application/json" hidden onChange={async (e) => { const el = e.currentTarget; try { const p = JSON.parse(await el.files![0].text()); if (p.capdany !== 1) throw 0; const pics = []; for (const x of p.pics ?? []) { await savePic(x.id, x.d); pics.push({ id: x.id, n: x.n, g: x.g }); } act({ t: 'ctl', c: 'pack', a: { ...p, pics } }); set(p.guests ?? t); setMsg(`Fet: ${Object.keys(p.faces ?? {}).length} cares i ${pics.length} fotos carregades.`); } catch { setMsg('Aquest fitxer no és una llista de convidats.'); } el.value = ''; }} /></label>{msg && <p class="card">{msg}</p>}
+    <label class="btn main">📂 Carregar el fitxer de convidats<input type="file" accept=".json,application/json" hidden onChange={async (e) => { const el = e.currentTarget; try { const p = JSON.parse(await el.files![0].text()); if (p.capdany !== 1) throw 0; const pics = await pack(p, act); set(p.guests ?? t); setMsg(`Fet: ${Object.keys(p.faces ?? {}).length} cares i ${pics.length} fotos carregades.`); } catch { setMsg('Aquest fitxer no és una llista de convidats.'); } el.value = ''; }} /></label>{msg && <p class="card">{msg}</p>}
     <textarea rows={7} placeholder={'Anna\nJordi (Jordiet)'} value={t} onInput={(e) => set(e.currentTarget.value)} /><button class="btn main" disabled={!t.trim()} onClick={() => { act({ t: 'ctl', c: 'own', a: { guests: t } }); onDone?.(); }}>Desar la llista</button></div></details>;
 }
 /** Reads the faces from Som joves, if this browser is signed in there. */

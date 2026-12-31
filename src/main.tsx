@@ -3,14 +3,16 @@ import { useEffect, useState } from 'preact/hooks';
 import { Screen } from './Screen';
 import { Phone } from './Phone';
 import { unseal } from './porra';
+import { keepKey } from './nit';
 import type { Porra } from './types';
 import './styles.css';
 import './hub.css';
 
 const route = () => decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+keepKey(route());
 function App() {
-  const [r, set] = useState(route()); useEffect(() => { const f = () => set(route()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
-  if (r === 'pantalla') return <Screen />;
+  const [r, set] = useState(route()); useEffect(() => { const f = () => { keepKey(route()); set(route()); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  if (r === 'pantalla' || r.startsWith('pantalla/')) return <Screen />;
   if (r === 'porra') return <Open />;
   if (/^[A-Za-z]{4}$/.test(r)) return <Phone key={r} code={r.toUpperCase()} />;
   return <Home />;

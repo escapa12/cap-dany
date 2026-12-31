@@ -14,3 +14,4 @@ Vite + Preact + TS, sense base de dades. Tot en català. Repo públic: cap broma
 - `src/tempo.ts`: error del duel de tempo. `same()` / `suggest()` a `engine.ts`: comparar frases i buscar cançons amb faltes.
 - Concurs: `s.show` (fetes, opcions, qui tria), `plan()` / `finish()` / `launch()` a `engine.ts`; pantalla a `src/Hub.tsx` + `hub.css`. Chill = `s.show.on` fals.
 - Punts: `unit()` dona el valor d'una ronda perquè cada prova valgui ~1.000 punts per a un equip perfecte, sigui quin sigui el nombre de rondes o de persones (sempre mitjana de l'equip). L'aposta juga amb bosses (`bagOf`).
+- `public/nit.bin`: contingut privat de la nit (convidats, cares, fotos, missatges), xifrat (AES-GCM). La clau va a l'enllaç de la pantalla (`#/pantalla/CLAU`), es queda al navegador i mai al repo ni als commits. Es refà amb `CLAU=… node scripts/xifra.mjs convidats.json`; la pantalla el recarrega sola quan canvia (`src/nit.ts`). Sense clau, versió general.

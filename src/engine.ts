@@ -553,7 +553,7 @@ function ctl(f: Full, a: { c: string; a?: any; b?: any }, now: number, r: Rnd): 
     case 'pres': if (!P(s, a.a)?.phone) return false; s.pres = a.a; return true;
     case 'pts': { const t = s.teams[a.a]; if (!t) return false; t.pts += Number(a.b) || 0; return true; }
     case 'own': h.own = { ...h.own, ...a.a }; s.guests = guestList(h.own.guests ?? '').map((x) => x.n); faces(f); return true;
-    case 'pack': h.own.guests = String(a.a.guests ?? h.own.guests ?? ''); h.gf = { ...h.gf, ...a.a.faces }; if (a.a.whats) h.own.whats = String(a.a.whats); if (a.a.frases) h.own.frases = String(a.a.frases); if (a.a.pics) h.pics = [...(h.pics ?? []).filter((x) => !a.a.pics.some((y: any) => y.id === x.id)), ...a.a.pics]; s.guests = guestList(h.own.guests).map((x) => x.n); faces(f); return true;
+    case 'pack': h.own.guests = String(a.a.guests ?? h.own.guests ?? ''); h.gf = { ...h.gf, ...a.a.faces }; if (a.a.whats) h.own.whats = String(a.a.whats); if (a.a.frases) h.own.frases = String(a.a.frases); if (a.a.pics) h.pics = [...(h.pics ?? []).filter((x) => !a.a.pics.some((y: any) => y.id === x.id)), ...a.a.pics]; if (a.a.nit) h.nit = String(a.a.nit); s.guests = guestList(h.own.guests).map((x) => x.n); faces(f); return true;
     case 'pics': h.pics = a.a; return true;
     case 'app': h.app = a.a; faces(f); return true;
     case 'noface': { const p = P(s, a.a); if (!p) return false; delete h.faces?.[p.id]; delete p.fv; return true; }
