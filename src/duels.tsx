@@ -45,7 +45,7 @@ function Raims({ seed, t0, now, live, done }: Pr) {
   const pos = useMemo(() => grapes(seed), [seed]), [n, setN] = useState(0), [bad, setBad] = useState(-1), over = useRef(false);
   const end = (k: number) => { if (over.current) return; over.current = true; const t = now() - t0; done(k === 12 ? -t : -1e6 + k * 1000, k === 12 ? secs(t) + ' s' : k + ' raïms'); };
   useEffect(() => { if (n < 12 && now() - t0 > 40000) end(n); });
-  return <svg class="arena" viewBox="0 0 100 120">{pos.map((p, i) => i >= n && <g key={i} class={bad === i ? 'shake' : ''} onPointerDown={() => { if (i !== n) { setBad(i); setTimeout(() => setBad(-1), 250); return; } setN(n + 1); live({ n: n + 1 }, true); if (n === 11) end(12); }}><circle cx={p.x} cy={p.y} r="8.5" fill={bad === i ? '#ff6b6b' : '#8fd45a'} stroke="#4f8a2b" /><text x={p.x} y={p.y + 2.8} text-anchor="middle" font-size="8" font-weight="800" fill="#14330a">{i + 1}</text></g>)}</svg>;
+  return <svg class="arena" viewBox="0 0 100 120">{pos.map((p, i) => i >= n && <g key={i} class={bad === i ? 'shake' : ''} onPointerDown={() => { if (i !== n) { setBad(i); setTimeout(() => setBad(-1), 250); live({ n, bad: i }, true); return; } setN(n + 1); live({ n: n + 1 }, true); if (n === 11) end(12); }}><circle cx={p.x} cy={p.y} r="8.5" fill={bad === i ? '#ff6b6b' : '#8fd45a'} stroke="#4f8a2b" /><text x={p.x} y={p.y + 2.8} text-anchor="middle" font-size="8" font-weight="800" fill="#14330a">{i + 1}</text></g>)}</svg>;
 }
 function Cava({ t0, now, live, done }: Pr) {
   const n = useRef(0), over = useRef(false), [, d] = useState(0), left = Math.max(0, 10000 - (now() - t0));
@@ -87,13 +87,14 @@ function Tempo({ seed, t0, now, live, done }: Pr) {
 export function Watch({ s, pid, l, now }: { s: S; pid: Pid; l: any; now: () => number }) {
   const d = s.g!.d, p = pl(s, pid), res = d.res[pid], cs = useMemo(() => corks(d.seed), [d.seed]), [, dr] = useState(0), e = now() - d.at, live = s.g!.st === 'play';
   useEffect(() => { if (!live) return; let id = 0; const f = () => { dr((x) => x + 1); id = requestAnimationFrame(f); }; f(); return () => cancelAnimationFrame(id); }, [live]);
-  const n = l?.n ?? 0, bar = (v: number, big: string) => <div class="wbar"><div><i style={{ height: Math.min(100, v * 100) + '%' }} /></div><b>{big}</b></div>;
+  const n = l?.n ?? 0, bar = (v: number, big: string, view: any) => <div class="wrow"><div class="wbar"><div><i style={{ height: Math.min(100, v * 100) + '%' }} /></div><b>{big}</b></div><div class="mirror">{view}</div></div>;
+  const pos = useMemo(() => grapes(d.seed), [d.seed]), beat = beatOf(d.seed), b = Math.floor(e / beat), busy = live && !res && e > 0;
   return (
     <div class="card watch" style={tcol(s, p?.team)}>
       <h3><Face p={p} big /> {p?.name}</h3>
-      {d.game === 'raims' && bar(n / 12, '🍇 '.repeat(1) + n + '/12')}
-      {d.game === 'cava' && bar(n / 90, '🍾 ' + n)}
-      {d.game === 'tempo' && bar(n / 8, '🥁 ' + n + '/8')}
+      {d.game === 'raims' && bar(n / 12, '🍇 ' + n + '/12', <svg viewBox="0 0 100 120">{pos.map((p, i) => i >= n && <g key={i} class={l?.bad === i ? 'shake' : ''}><circle cx={p.x} cy={p.y} r="8.5" fill={l?.bad === i ? '#ff6b6b' : i === n ? '#c9f58f' : '#8fd45a'} stroke="#4f8a2b" /><text x={p.x} y={p.y + 2.8} text-anchor="middle" font-size="8" font-weight="800" fill="#14330a">{i + 1}</text></g>)}</svg>)}
+      {d.game === 'cava' && bar(n / 120, '🍾 ' + n, <div class={'mbottle' + (busy && n ? ' on' : '')}><span>🍾</span>{busy && n > 0 && <em key={n}>💦</em>}<b>{n}</b></div>)}
+      {d.game === 'tempo' && bar(n / 8, '🥁 ' + n + '/8', <div class={'mdrum' + (busy && b < 4 ? ' b' + (b % 2) : '')}><span key={n} class={n && busy ? 'hit' : ''}>🥁</span><b>{busy && b < 4 ? b + 1 : n}</b></div>)}
       {d.game === 'para' && <div class="huge">{l?.stop ? '✋' : e < 0 ? '0,00' : e < 4000 ? secs(e) : '⏳'}</div>}
       {d.game === 'esquiva' && <svg class="arena" viewBox={`0 0 ${W} ${HH}`}>{live && !res && <Corks cs={cs} t={Math.max(0, e / 1000)} />}<g style={{ transform: `translate(${l?.x ?? 50}px, ${l?.y ?? 75}px)`, transition: 'transform .33s linear' }}><text y="3.4" font-size="9.5" text-anchor="middle">{l?.dead || res ? '💥' : '🥂'}</text></g></svg>}
       <b class="res">{res ? (d.game === 'para' && live ? 'Parat!' : res.txt) : live ? ' ' : 'No ha acabat'}</b>

@@ -1,7 +1,7 @@
 export type Pid = string;
 export interface Player { id: Pid; name: string; emoji: string; /** plays «Som joves» every day */ app: boolean; /** has a phone in the game (false = only a name) */ phone: boolean; team: number; pts: number; /** version of the face, if there is one */ fv?: number }
 export interface Team { name: string; emoji: string; color: string; pts: number }
-export type GameId = 'majoria' | 'bomba' | 'duels' | 'imita' | 'reves' | 'excusa' | 'impostor' | 'porra';
+export type GameId = 'majoria' | 'bomba' | 'duels' | 'imita' | 'reves' | 'excusa' | 'impostor' | 'porra' | 'cancons' | 'pixels' | 'whats';
 export interface Game {
   k: GameId; /** round, from 0 */ r: number; n: number;
   /** step inside the round; every game has its own */ st: string;
@@ -13,10 +13,10 @@ export interface Game {
 /** What every phone sees. */
 export interface S {
   code: string; players: Player[]; teams: Team[]; pres: Pid | null; phase: 'lobby' | 'menu' | 'game' | 'final';
-  g: Game | null; log: { k: GameId; pts: number[] }[]; /** connected phones */ on: Pid[]; /** names to pick when joining */ guests?: string[]; /** teams are made: they can choose their name */ mixed?: boolean;
+  g: Game | null; log: { k: GameId; pts: number[] }[]; /** connected phones */ on: Pid[]; /** names to pick when joining */ guests?: string[]; /** teams are made: they can choose their name */ mixed?: boolean; /** what there is to play with: messages, pictures */ cnt?: { whats: number; pixels: number };
 }
-export interface Own { words: string; questions: string; characters: string; situations: string; /** «Name (nickname in Som joves)», one per line */ guests?: string }
+export interface Own { words: string; questions: string; characters: string; situations: string; /** «Name (nickname in Som joves)», one per line */ guests?: string; /** «Name: message», one per line */ whats?: string }
 export interface Porra { at: number; code: string; q: string[]; by: { name: string; a: string[] }[] }
 /** What stays on the host device. */
-export interface H { used: Record<string, string[]>; own: Own; porra: Porra | null; /** by player */ faces?: Record<Pid, string>; /** by nickname in Som joves */ app?: Record<string, string> }
+export interface H { used: Record<string, string[]>; own: Own; porra: Porra | null; /** by player */ faces?: Record<Pid, string>; /** by nickname in Som joves */ app?: Record<string, string>; /** by guest name, from the guests file */ gf?: Record<string, string>; /** pictures for Pixelats (the images are in IndexedDB) */ pics?: { id: string; n: string }[] }
 export interface Full { s: S; h: H }

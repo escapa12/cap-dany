@@ -1,13 +1,20 @@
 // The host device (the screen everybody looks at) owns the game. State in localStorage, voice notes in IndexedDB: a reload loses nothing.
 import { chan, type Chan } from './net';
-import { act, newFull, tick, type Act } from './engine';
+import { act, counts, guestList, newFull, tick, type Act } from './engine';
 import { decode } from './audio';
 import { setFace } from './faces';
 import type { Full, Pid } from './types';
 
 const SAVE = 'capdany-host';
 export const saved = (): Full | null => { try { const f = JSON.parse(localStorage.getItem(SAVE) ?? 'null'); return f?.s?.code ? f : null; } catch { return null; } };
-export const forget = () => { localStorage.removeItem(SAVE); idb((s) => s.clear()).catch(() => {}); };
+export const forget = () => { localStorage.removeItem(SAVE); idb((s) => s.delete(IDBKeyRange.bound('0', '9~'))).catch(() => {}); };
+// what belongs to the night and not to a room: guests, own jokes, faces and pictures survive a new room
+const KEPT = 'capdany-kept';
+const withKept = (f: Full): Full => { try { const k = JSON.parse(localStorage.getItem(KEPT) ?? 'null'); if (k) { Object.assign(f.h, k); f.s.guests = guestList(k.own?.guests ?? '').map((x) => x.n); } } catch { /* */ } return f; };
+export const picKey = (id: string) => 'pic-' + id;
+export const savePic = (id: string, d: string) => idb((s) => s.put(d, picKey(id)));
+export const getPic = (id: string) => idb((s) => s.get(picKey(id))) as Promise<string | undefined>;
+export const dropPic = (id: string) => idb((s) => s.delete(picKey(id)));
 const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPRSTUVXZ'[Math.floor(Math.random() * 21)]).join('');
 
 function idb<T>(fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
@@ -26,7 +33,7 @@ export class Host {
   private id = Math.random().toString(36).slice(2); private timer = 0; private last = 0; private ints: number[] = [];
 
   constructor(f: Full | null) {
-    this.full = f ?? newFull(newCode()); this.save(); this.faces();
+    this.full = f ?? withKept(newFull(newCode())); this.full.s.cnt = counts(this.full); this.save(); this.faces();
     this.main = chan('cd-' + this.full.s.code, (m) => {
       if (m.t === 'hi' && typeof m.pid === 'string') { this.beat(m.pid); this.line(m.pid); this.soon(); }
       if (m.t === 's' && m.h !== this.id) { this.clash = true; this.draw(); }
@@ -39,8 +46,9 @@ export class Host {
   private draw() { this.subs.forEach((f) => f()); }
   private beat(p: Pid) { this.seen.set(p, Date.now()); }
   private online() { const t = Date.now() - 25000; return this.full.s.players.filter((p) => p.phone && (this.seen.get(p.id) ?? 0) > t).map((p) => p.id); }
-  private save() { try { localStorage.setItem(SAVE, JSON.stringify(this.full)); } catch { /* full */ } }
-  private set(f: Full) { if (f === this.full) return; if (f.s.g?.x !== this.full.s.g?.x && f.s.g?.st !== 'r') this.live = {}; /* the result keeps the last picture */ this.full = f; this.faces(); this.save(); this.soon(); this.draw(); }
+  private kept = '';
+  private save() { try { localStorage.setItem(SAVE, JSON.stringify(this.full)); const { own, pics, app, gf } = this.full.h, k = JSON.stringify({ own, pics, app, gf }); if (k !== this.kept) { this.kept = k; localStorage.setItem(KEPT, k); } } catch { /* full */ } }
+  private set(f: Full) { if (f === this.full) return; if (f.s.g?.x !== this.full.s.g?.x && f.s.g?.st !== 'r') this.live = {}; /* the result keeps the last picture */ f.s.cnt = counts(f); this.full = f; this.faces(); this.save(); this.soon(); this.draw(); }
   private faces() { for (const p of this.full.s.players) { const d = this.full.h.faces?.[p.id]; if (d && p.fv) setFace(p.id, p.fv, d); } }
   do(a: Act) { this.set(act(this.full, null, a, Date.now())); }
 

@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { answered, GAMES, waiting } from './engine';
+import { answered, GAMES, ORDER, waiting } from './engine';
 import type { Act } from './engine';
 import { faceOf, onFace } from './faces';
 import type { Pid, Player, S } from './types';
@@ -34,7 +34,7 @@ export function Scores({ s, gain }: { s: S; gain?: number[] }) {
   return <div class="scores">{s.teams.map((t, i) => <div key={i} style={tcol(s, i)}><span>{t.emoji} {t.name}</span><b>{t.pts}</b>{!!gain?.[i] && <em key={gain.join() + s.g?.x}>{gain[i] > 0 ? '+' : '−'}{Math.abs(gain[i])}</em>}</div>)}</div>;
 }
 const NEXT: Record<string, string> = {
-  'majoria/q': 'Tancar la votació', 'bomba/ready': 'Començar el torn', 'bomba/play': 'Acabar el torn', 'duels/pick': 'Començar el duel', 'duels/play': 'Acabar el duel',
+  'majoria/q': 'Tancar la votació', 'cancons/q': 'Revelar', 'pixels/q': 'Revelar', 'whats/q': 'Revelar', 'bomba/ready': 'Començar el torn', 'bomba/play': 'Acabar el torn', 'duels/pick': 'Començar el duel', 'duels/play': 'Acabar el duel',
   'imita/rec': 'Tancar els enregistraments', 'reves/rec': 'Tancar els enregistraments', 'imita/play': 'Revelar', 'reves/play': 'Revelar', 'excusa/write': 'Tancar i votar',
   'excusa/vote': 'Tancar la votació', 'impostor/word': 'Votar', 'impostor/vote': 'Tancar la votació', 'impostor/guess': 'Tancar', 'porra/write': 'Segellar la porra',
 };
@@ -56,14 +56,14 @@ export function Menu({ s, act }: { s: S; act: (a: Act) => void }) {
   const [open, setOpen] = useState<string | null>(null), [n, setN] = useState(1);
   return (
     <div class="stack">
-      <div class="menu">{(Object.keys(GAMES) as (keyof typeof GAMES)[]).map((k) => {
-        const G = GAMES[k], done = s.log.some((l) => l.k === k);
+      <div class="menu">{ORDER.filter((k) => !GAMES[k].off).map((k) => {
+        const G = GAMES[k], none = (k === 'whats' && !s.cnt?.whats) || (k === 'pixels' && !s.cnt?.pixels), done = s.log.some((l) => l.k === k);
         return (
           <div class={'card game' + (open === k ? ' open' : '')} key={k}>
             <button onClick={() => { setOpen(open === k ? null : k); setN(G.n); }}><i>{G.emoji}</i><span><b>{G.name}</b><small>{done ? '✓ Jugat · ' : ''}{G.when}</small></span></button>
-            {open === k && <div class="stack tight"><p>{G.how}</p>
+            {open === k && <div class="stack tight"><p>{G.how}</p>{G.fora && <p><b>No dona punts.</b></p>}{none && <p class="warn card">{k === 'whats' ? 'Falten missatges: s\'afegeixen a ⚙️, a la pantalla.' : 'Falten cares: que la gent es faci la foto, o afegiu-ne a ⚙️.'}</p>}
               {!['imita', 'porra'].includes(k) && <div class="row"><span class="grow">{k === 'bomba' ? 'Torns per equip' : 'Rondes'}</span><button class="btn sq" onClick={() => setN(Math.max(1, n - 1))}>−</button><b class="num">{n}</b><button class="btn sq" onClick={() => setN(Math.min(20, n + 1))}>+</button></div>}
-              <button class="btn main" onClick={() => act({ t: 'ctl', c: 'start', a: k, b: n })}>Jugar ▶</button></div>}
+              <button class="btn main" disabled={none} onClick={() => act({ t: 'ctl', c: 'start', a: k, b: n })}>Jugar ▶</button></div>}
           </div>
         );
       })}</div>

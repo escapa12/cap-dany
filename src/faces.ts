@@ -15,7 +15,7 @@ export async function appFaces(): Promise<Record<string, string>> {
   if (error || !data?.length) throw new Error('sessio');
   const out: Record<string, string> = {};
   for (const m of data) if (m.avatar_data) try {
-    const i = await img(m.avatar_data), k = 112 / Math.max(i.width, i.height), c = document.createElement('canvas');
+    const i = await img(m.avatar_data), k = 160 / Math.max(i.width, i.height), c = document.createElement('canvas');
     c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); c.getContext('2d')!.drawImage(i, 0, 0, c.width, c.height);
     out[m.nickname] = c.toDataURL('image/webp', 0.85); // Safari can't write WebP and gives PNG: bigger, but fine
   } catch { /* one broken picture */ }

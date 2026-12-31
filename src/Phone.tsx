@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Client, me0, saveMe } from './client';
-import { best, DUELS, GAMES, norm, ranking, type Act } from './engine';
+import { best, DUELS, GAMES, norm, PASSES, ranking, type Act } from './engine';
 import { encode, play, record, reversed, unlock, type Rec } from './audio';
 import { Chip, Clock, Face, Controls, Menu, pl, Scores, tcol, TeamsEdit, useSub } from './ui';
 import { Play } from './duels';
@@ -65,13 +65,15 @@ function Step({ c, s, act }: { c: Client; s: S; act: (a: Act) => void }) {
   const pick = (o: { v: any; l: any }[], cur: any, f: (v: any) => void) => <div class="picks">{o.map((x) => <button key={x.v} class={cur === x.v ? 'on' : ''} onClick={() => f(x.v)}>{x.l}</button>)}</div>;
   const people = (l: string[]) => l.map((x) => ({ v: x, l: <><Face p={pl(s, x)} /> {nm(x)}</> }));
   const gain = g.gain[me.team] ?? 0;
-  const Res = <Wait e={gain > 0 ? '🎉' : gain < 0 ? '💣' : '🫠'} t={gain ? `${gain > 0 ? '+' : '−'}${Math.abs(gain)} ${Math.abs(gain) === 1 ? 'punt' : 'punts'} per a l'equip` : 'Zero punts per a l\'equip'} />;
+  const Res = GAMES[g.k].fora ? <Wait e="🍷" t="Fora de concurs" p="Aquest joc no dona punts. Mira la pantalla." /> : <Wait e={gain > 0 ? '🎉' : gain < 0 ? '💣' : '🫠'} t={gain ? `${gain > 0 ? '+' : '−'}${Math.abs(gain)} ${Math.abs(gain) === 1 ? 'punt' : 'punts'} per a l'equip` : 'Zero punts per a l\'equip'} />;
   switch (g.k + '/' + g.st) {
     case 'majoria/q': return <>{Top}<h2 class="q">{d.q}</h2>{pick(people(s.players.map((p) => p.id)), mine, ans)}</>;
+    case 'cancons/q': case 'pixels/q': case 'whats/q': { const v = mine?.v ?? mine; return <>{Top}{d.me === id && <p class="card mid">🤫 {g.k === 'pixels' ? 'Ets tu!' : 'És teu!'} Tria'n un i dissimula: el teu vot no compta.</p>}<h2 class="q">{g.k === 'cancons' ? 'Quina cançó és?' : g.k === 'pixels' ? 'Qui és?' : 'Qui ho ha escrit?'}</h2>{pick(d.co.map((x: string) => ({ v: x, l: x })), v, (x) => { if (v === undefined) ans(x); })}<p class="mid muted">{v === undefined ? 'Només un intent. Com abans, més punts.' : 'Respost. Ja no es pot canviar.'}</p></>; }
+    case 'cancons/r': case 'pixels/r': case 'whats/r': { const a = g.ans[id]; return <Wait e={d.me === id ? '😎' : a?.v === d.right ? '🎉' : '🫠'} t={d.right} p={`${d.me === id ? '' : a ? (a.v === d.right ? `Encertat: ${a.p} ${a.p === 1 ? 'punt' : 'punts'}. ` : `Has dit ${a.v}. `) : 'No has respost. '}L'equip suma ${gain}.`} />; }
     case 'bomba/ready': return <>{Top}{d.who === id ? <div class="stack mid"><div class="logo">🗣️</div><h1>Et toca parlar</h1><p>Fes endevinar cada paraula sense dir-la, ni les prohibides, ni traduccions, ni gestos.</p><Go s={s} act={act} /></div> : me.team === d.team ? <Wait e="👂" t={`Endevineu el que digui ${nm(d.who)}`} p="Crideu-ho tot. No mireu els mòbils rivals." /> : <Wait e="💣" t="Us toca vigilar" p={`Poseu-vos darrere de ${nm(d.who)}. Si diu una paraula prohibida: BOMBA.`} />}</>;
     case 'bomba/play': if (me.team === d.team && d.who !== id) return <>{Top}<Wait e="👂" t="Endevina!" p="La paraula només la veuen els altres." /></>;
       return <>{Top}<div class="card word" key={d.i}><h1>{d.card.w}</h1>{d.card.f.map((x: string) => <span>{x}</span>)}</div>
-        {d.who === id ? <div class="row two"><button class="btn xl" onClick={() => act({ t: 'bomb', x: g.x, i: d.i, v: 'pass' })}>Passo</button><button class="btn xl good" onClick={() => act({ t: 'bomb', x: g.x, i: d.i, v: 'ok' })}>Encertada!</button></div> : <button class="bomb" onClick={() => act({ t: 'bomb', x: g.x, i: d.i, v: 'bomb' })}>💣<br />BOMBA</button>}</>;
+        {d.who === id ? <div class="row two"><button class="btn xl" disabled={d.hits.filter((x: any) => x.v === 'pass').length >= PASSES} onClick={() => act({ t: 'bomb', x: g.x, i: d.i, v: 'pass' })}>Passo ({PASSES - d.hits.filter((x: any) => x.v === 'pass').length})</button><button class="btn xl good" onClick={() => act({ t: 'bomb', x: g.x, i: d.i, v: 'ok' })}>Encertada!</button></div> : <button class="bomb" onClick={() => act({ t: 'bomb', x: g.x, i: d.i, v: 'bomb' })}>💣<br />BOMBA</button>}</>;
     case 'duels/pick': { const D = DUELS.find((x) => x.id === d.game)!, ch = d.champs[me.team]; return <div class="stack mid"><div class="logo">{D.emoji}</div><h1>{D.name}</h1><p>{D.how}</p>{ch === id ? <p class="card">Hi vas tu. Que Déu ens agafi confessats.</p> : <><p>{ch ? <>Hi va <b>{nm(ch)}</b>.</> : 'El teu equip encara no té campió.'}</p><button class="btn main xl" onClick={() => act({ t: 'champ', x: g.x })}>{ch ? 'Treu, hi vaig jo' : 'Hi vaig jo'}</button></>}</div>; }
     case 'duels/play': if (!d.champs.includes(id)) return <Wait e="👀" t="Mira la pantalla i crida" p={'Hi va ' + nm(d.champs[me.team]) + '.'} />;
       return d.res[id] || mine ? <Wait e="🏁" t={mine ?? d.res[id].txt} p="Mira la pantalla." /> : <Play game={d.game} seed={d.seed} t0={d.at} now={now} live={(x, f) => c.live(x, f)} done={(score, txt) => { setMine(txt); act({ t: 'duel', x: g.x, score, txt }); }} />;

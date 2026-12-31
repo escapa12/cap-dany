@@ -15,6 +15,7 @@ function answer(f: Full, id: string, r: () => number): any {
   const g = f.s.g!, d = g.d, pick = (a: any[]) => a[Math.floor(r() * a.length)];
   switch (g.k + '/' + g.st) {
     case 'majoria/q': return pick(f.s.players).id;
+    case 'cancons/q': case 'pixels/q': case 'whats/q': return pick(d.co);
     case 'imita/play': return { c: pick(d.co), p: pick(d.po) };
     case 'reves/play': return { c: pick(d.co) };
     case 'imita/rec': case 'reves/rec': return 1;
@@ -63,6 +64,7 @@ describe('teams', () => {
 
 for (const k of ORDER) for (const n of [2, 3, 7, 14]) it(`${GAMES[k].name}: a whole game with ${n} players`, () => {
   const r = seeded(n * 31 + k.length); let f = party(n, r), now = 1000;
+  f = act(f, null, { t: 'ctl', c: 'own', a: { whats: 'J0: hola\nJ1: ei: què\nAnna: res' } }, now, r); f = act(f, 'p0', { t: 'face', d: 'data:image/png;base64,AA' }, now, r); f = act(f, null, { t: 'ctl', c: 'pics', a: [{ id: 'q', n: 'Rosalía' }] }, now, r);
   f = act(f, null, { t: 'ctl', c: 'start', a: k as GameId }, now, r);
   expect(f.s.g?.k).toBe(k);
   let guard = 0;
@@ -93,6 +95,20 @@ it('a phone that disconnects does not block the step', () => {
   expect(f.s.g!.st).toBe('q'); expect(answered(f.s, 'p4')).toBe(false);
   f = tick(f, ['p0', 'p1', 'p2', 'p3'], 2, r); expect(f.s.g!.st).toBe('r'); expect(f.s.g!.d.top).toEqual(['p1']);
 });
+it('quiz: sooner is better, one try, and the team average counts', () => {
+  const r = seeded(11); let f = act(party(6, r), null, { t: 'ctl', c: 'start', a: 'cancons', b: 1 }, 1000, r); const g = f.s.g!, d = g.d, bad = d.co.find((x: string) => x !== d.right);
+  expect(new Set(d.co).size).toBe(6); expect(d.co).toContain(d.right);
+  const team = (t: number) => f.s.players.filter((p) => p.team === t).map((p) => p.id), [a, b] = team(0), [c, e] = team(1), [h, i] = team(2);
+  const say = (id: string, v: string, ms: number) => { f = act(f, id, { t: 'ans', x: g.x, v }, 1000 + ms, r); };
+  say(a, d.right, 1000); say(b, d.right, 12000); say(c, bad, 1000); say(c, d.right, 1500); say(e, d.right, 26000); say(h, bad, 100); say(i, bad, 27000);
+  expect(f.s.g!.st).toBe('r'); expect(f.s.g!.gain).toEqual([4, 1, 0]); // (5+3)/2, (0+1)/2 rounded, 0
+});
+it('only two passes per turn', () => {
+  const r = seeded(4); let f = act(party(6, r), null, { t: 'ctl', c: 'start', a: 'bomba' }, 0, r); f = act(f, null, { t: 'ctl', c: 'next' }, 1, r);
+  const pass = () => { const g = f.s.g!; return act(f, g.d.who, { t: 'bomb', x: g.x, i: g.d.i, v: 'pass' }, 2, r); };
+  f = pass(); f = pass(); expect(f.s.g!.d.hits.length).toBe(2); expect(pass()).toBe(f);
+});
+it('impostor gives no points', () => { const r = seeded(9); let f = act(party(6, r), null, { t: 'ctl', c: 'start', a: 'impostor', b: 1 }, 0, r); while (f.s.g) f = act(f, null, { t: 'ctl', c: 'next' }, 1, r); expect(f.s.teams.map((t) => t.pts)).toEqual([0, 0, 0]); });
 it('own words are used', () => {
   const r = seeded(5); let f = act(party(6, r), null, { t: 'ctl', c: 'own', a: { words: 'Xuxa: a, b', questions: 'Pròpia?' } }, 0, r);
   f = act(f, null, { t: 'ctl', c: 'start', a: 'majoria', b: 15 }, 0, r); const seen: string[] = [];

@@ -87,6 +87,35 @@ Un gat a les cinc del matí
 Una mosca atrapada en un got
 Una cafetera vella
 `.trim();
+/** Decoys for Pixelats: only names. */
+export const FACES_FAMOUS = `
+Leo Messi
+Pep Guardiola
+Alexia Putellas
+Lamine Yamal
+Johan Cruyff
+Rafa Nadal
+Pau Gasol
+Rosalía
+Shakira
+Dua Lipa
+Julio Iglesias
+Jordi Évole
+Andreu Buenafuente
+Berto Romero
+Sílvia Abril
+Brad Pitt
+Leonardo DiCaprio
+Meryl Streep
+Taylor Swift
+Beyoncé
+Donald Trump
+Barack Obama
+Elon Musk
+Albert Einstein
+Frida Kahlo
+Salvador Dalí
+`.trim();
 export const SONGS = `
 Boig per tu
 L'Empordà
