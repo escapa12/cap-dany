@@ -35,7 +35,7 @@ export class Host {
 
   constructor(f: Full | null) {
     // a game that this version no longer has, or has changed
-    const g = f?.s.g; if (f && g && (!GAMES[g.k] || (g.k === 'reves' && !g.d.ph) || (g.k === 'reves' && g.st !== 'write' && !g.d.tries))) { f.s.g = null; f.s.phase = 'menu'; }
+    const g = f?.s.g; if (f && g && (!GAMES[g.k] || (g.k === 'reves' && !g.d.tema) || (g.k === 'excusa' && g.d.jury === undefined))) { f.s.g = null; f.s.phase = 'menu'; }
     this.full = f ?? withKept(newFull(newCode())); this.full.s.cnt = counts(this.full); this.save(); this.faces();
     this.main = chan('cd-' + this.full.s.code, (m) => {
       if (m.t === 'hi' && typeof m.pid === 'string') { this.beat(m.pid); this.line(m.pid); this.soon(); }
@@ -68,7 +68,7 @@ export class Host {
     if (this.lines.has(pid) || this.lines.size > 60) return;
     const c = chan(`cd-${this.full.s.code}-${pid}`, (m) => {
       this.beat(pid);
-      if (m.t === 'l') { this.live[pid] = m.d; this.draw(); return; }
+      if (m.t === 'l') { this.live[pid] = { ...m.d, _t: Date.now() }; this.draw(); return; }
       if (m.t === 'want' && Array.isArray(m.ids)) {
         // several faces per message: 17 phones arriving at once must not go over the messages-per-second limit
         let l: { id: string; v: number; d: string }[] = [], size = 0; const go = () => { if (l.length) c.send({ t: 'f', l }); l = []; size = 0; };

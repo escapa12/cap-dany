@@ -74,21 +74,6 @@ Albert Einstein
 Frida Kahlo
 Salvador Dalí
 `.trim();
-/** Al revés: traditional sayings, only if a team doesn't write enough. */
-export const PHRASES = `
-Qui no té feina, el gat pentina
-De mica en mica s'omple la pica
-Qui dia passa, any empeny
-Per Nadal, cada ovella al seu corral
-A la taula i al llit, al primer crit
-Roda el món i torna al Born
-Déu n'hi do, quin fred que fa
-Setze jutges d'un jutjat mengen fetge
-Qui té gana somia pans
-Tal faràs, tal trobaràs
-On hi ha pèl hi ha alegria
-Bon vent i barca nova
-`.trim();
 export const SITUATIONS = `
 Arribes dues hores tard i tots t'estan esperant. Què dius?
 La policia et para i portes un pernil al seient del copilot, amb el cinturó posat.

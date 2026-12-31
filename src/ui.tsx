@@ -23,6 +23,11 @@ export function Face({ p, big }: { p?: Player; big?: boolean }) {
   const [, d] = useState(0); useEffect(() => onFace(() => d((x) => x + 1)), []); const f = p && p.fv ? faceOf(p.id, p.fv) ?? lastFace(p.id) ?? lastFace('g:' + p.name) : undefined; // while it arrives, the one from the guest list
   return f ? <img class={'face' + (big ? ' big' : '') + (f.startsWith('data:image/jpeg') ? ' round' : '')} src={f} alt="" draggable={false} /> : <i>{p?.emoji}</i>;
 }
+/** Face of somebody by name, whether they have come in or are only on the guest list. Nothing if there is none. */
+export function NameFace({ s, n }: { s: S; n: string }) {
+  const [, d] = useState(0); useEffect(() => onFace(() => d((x) => x + 1)), []); const p = s.players.find((x) => x.name === n && x.fv), f = (p && (faceOf(p.id, p.fv) ?? lastFace(p.id))) ?? lastFace('g:' + n);
+  return f ? <img class={'face big' + (f.startsWith('data:image/jpeg') ? ' round' : '')} src={f} alt="" draggable={false} /> : null;
+}
 export function Chip({ s, p, on, children, onClick }: { s: S; p?: Player; on?: boolean; children?: ComponentChildren; onClick?: () => void }) {
   if (!p) return null; const T: any = onClick ? 'button' : 'span';
   return <T class={'chip' + (on === false ? ' off' : '')} style={tcol(s, p.team)} onClick={onClick}><Face p={p} />{p.name}{children}</T>;
@@ -39,7 +44,7 @@ export function Scores({ s, gain, act }: { s: S; gain?: number[]; act?: (a: Act)
 }
 const NEXT: Record<string, string> = {
   'majoria/q': 'Tancar la votació', 'cancons/q': 'Revelar', 'pixels/q': 'Revelar', 'whats/q': 'Revelar', 'bomba/ready': 'Començar el torn', 'bomba/play': 'Acabar el torn', 'mida/pick': 'Començar', 'mida/play': 'Acabar', 'milio/pick': 'Primera pregunta', 'milio/q': 'Tancar i revelar', 'aposta/bet': 'Tancar les apostes', 'aposta/q': 'Revelar', 'duels/pick': 'Veure què s\'ha de fer', 'duels/how': 'Començar el duel', 'duels/play': 'Acabar el duel',
-  'reves/write': 'Tancar les frases', 'reves/rec': 'Saltar', 'reves/try': 'Saltar', 'reves/play': 'Revelar', 'excusa/write': 'Tancar i votar',
+  'reves/rec': 'Saltar', 'reves/try': 'Saltar', 'reves/play': 'Revelar', 'excusa/write': 'Tancar i votar',
   'excusa/vote': 'Tancar la votació', 'impostor/word': 'Votar', 'impostor/vote': 'Tancar la votació', 'impostor/guess': 'Tancar', 'porra/write': 'Segellar la porra',
 };
 /** Buttons of the presenter: the same on the screen and on their phone. */
@@ -61,13 +66,13 @@ export function Menu({ s, act }: { s: S; act: (a: Act) => void }) {
   return (
     <div class="stack">
       <div class="menu">{ORDER.filter((k) => !GAMES[k].off).map((k) => {
-        const G = GAMES[k], none = (k === 'whats' && !s.cnt?.whats) || (k === 'pixels' && !s.cnt?.pixels), done = s.log.some((l) => l.k === k);
+        const G = GAMES[k], none = (k === 'whats' && !s.cnt?.whats) || (k === 'pixels' && !s.cnt?.pixels), few = k === 'excusa' && new Set(s.players.filter((p) => p.phone).map((p) => p.team)).size < 3, done = s.log.some((l) => l.k === k);
         return (
           <div class={'card game' + (open === k ? ' open' : '')} key={k}>
             <button onClick={() => { setOpen(open === k ? null : k); setN(G.n); }}><i>{G.emoji}</i><span><b>{G.name}</b><small>{done ? '✓ Jugat · ' : ''}{G.when}</small></span></button>
-            {open === k && <div class="stack tight"><p>{G.how}</p>{G.fora && <p><b>No dona punts.</b></p>}{none && <p class="warn card">{k === 'whats' ? 'Falten missatges: s\'afegeixen a ⚙️, a la pantalla.' : 'Falten fotos: carregueu el fitxer de convidats o afegiu-ne a ⚙️.'}</p>}
-              {k !== 'porra' && <div class="row"><span class="grow">{k === 'bomba' ? 'Torns per equip' : k === 'reves' ? 'Frases per equip' : k === 'milio' ? 'Preguntes' : 'Rondes'}</span><button class="btn sq" onClick={() => setN(Math.max(1, n - 1))}>−</button><b class="num">{n}</b><button class="btn sq" onClick={() => setN(Math.min(20, n + 1))}>+</button></div>}
-              <button class="btn main" disabled={none} onClick={() => act({ t: 'ctl', c: 'start', a: k, b: n })}>Jugar ▶</button></div>}
+            {open === k && <div class="stack tight"><p>{G.how}</p>{G.fora && <p><b>No dona punts.</b></p>}{few && <p class="warn card">Calen 3 equips com a mínim: un fa de jurat i els altres escriuen.</p>}{none && <p class="warn card">{k === 'whats' ? 'Falten missatges: s\'afegeixen a ⚙️, a la pantalla.' : 'Falten fotos: carregueu el fitxer de convidats o afegiu-ne a ⚙️.'}</p>}
+              {k !== 'porra' && <div class="row"><span class="grow">{k === 'bomba' ? 'Torns per equip' : k === 'reves' ? 'Frases per equip' : k === 'excusa' ? 'Vegades de jurat per equip' : k === 'milio' ? 'Preguntes' : 'Rondes'}</span><button class="btn sq" onClick={() => setN(Math.max(1, n - 1))}>−</button><b class="num">{n}</b><button class="btn sq" onClick={() => setN(Math.min(20, n + 1))}>+</button></div>}
+              <button class="btn main" disabled={none || few} onClick={() => act({ t: 'ctl', c: 'start', a: k, b: n })}>Jugar ▶</button></div>}
           </div>
         );
       })}</div>

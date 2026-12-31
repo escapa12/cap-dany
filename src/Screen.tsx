@@ -4,10 +4,10 @@ import qrcode from 'qrcode-generator';
 import { dropPic, forget, getPic, Host, savePic, saved } from './host';
 import { playSong, primeMusic, stopSong, warmMusic } from './music';
 import { LOCAL } from './net';
-import { best, duelDef, GAMES, isDuel, isQuiz, SAFE, stake, PIX_S, GUESS, wordsOf, MISS, ranking, type Act } from './engine';
+import { best, duelDef, GAMES, isDuel, isQuiz, SAFE, stake, PIX_S, GUESS, wordsOf, excuseOf, MISS, ranking, type Act } from './engine';
 import { bg, musicOn, setMusic } from './bg';
 import { play, reversed, running, sfx, unlock } from './audio';
-import { Bars, Chip, Face, Clock, Controls, Menu, pl, Ready, Scores, tcol, Try, TeamsEdit, useSub, useTick } from './ui';
+import { Bars, Chip, Face, NameFace, Clock, Controls, Menu, pl, Ready, Scores, tcol, Try, TeamsEdit, useSub, useTick } from './ui';
 import { Count, TempoChart, Watch } from './duels';
 import { Tags } from './mida/Mida';
 import { fmtSize, midaQ } from './mida/mida';
@@ -94,10 +94,9 @@ function Final({ s, act }: { s: S; act: (a: Act) => void }) {
     <button class="btn" onClick={() => act({ t: 'ctl', c: 'menu' })}>Tornar al menú</button></div>;
 }
 
-const k0 = (g: NonNullable<S['g']>) => g.k === 'reves' && g.st === 'write';
 function Stage({ h, s }: { h: Host; s: S }) {
   const g = s.g!, d = g.d, G = GAMES[g.k], now = Date.now, nm = (id: string) => pl(s, id)?.name ?? '?';
-  const sub = k0(g) ? '' : g.n > 1 ? `${g.k === 'bomba' || g.k === 'reves' ? 'Torn' : g.k === 'duels' ? 'Duel' : 'Ronda'} ${g.r + 1} de ${g.n}` : '';
+  const sub = g.n > 1 ? `${g.k === 'bomba' || g.k === 'reves' ? 'Torn' : g.k === 'duels' ? 'Duel' : 'Ronda'} ${g.r + 1} de ${g.n}` : '';
   const k = g.k + '/' + g.st;
   return (
     <div class="stage stack">
@@ -113,11 +112,10 @@ function Stage({ h, s }: { h: Host; s: S }) {
       {g.k === 'milio' && g.st !== 'pick' && <MilioTV s={s} />}
       {g.k === 'aposta' && <Aposta s={s} />}
       {isQuiz(g.k) && <Quiz h={h} s={s} key={g.r} />}
-      {k === 'reves/write' && <><h1 class="q">Cada equip escriu {d.each} {d.each === 1 ? 'frase' : 'frases'} al mòbil</h1><p class="mid">Versos de cançons o dites catalanes. Un rival les haurà de dir al revés i el seu equip, endevinar-les. Que no les vegin!</p><div class="chips mid">{s.teams.map((t, i) => s.players.some((p) => p.phone && p.team === i) && <span class="chip" style={tcol(s, i)}>{t.emoji} {t.name}: <b>{d.ph[i].length} de {d.each}</b></span>)}</div></>}
-      {g.k === 'reves' && g.st !== 'write' && <Reves h={h} s={s} key={g.r} />}
-      {k === 'excusa/write' && <><h1 class="q">{d.sit}</h1><p class="mid xl">{d.writers.map((w: string, i: number) => <>{i > 0 && ' contra '}<span class="star"><Face p={pl(s, w)} big /> <b>{nm(w)}</b></span></>)}</p>{d.judge && <p class="mid">⚖️ Jutge: <b>{nm(d.judge)}</b></p>}</>}
-      {k === 'excusa/vote' && <><h2 class="q">{d.sit}</h2><div class="texts">{d.texts.map((x: any, i: number) => <div class="card"><b>{'AB'[i]}</b> {x.t}</div>)}</div><p class="mid xl">⚖️ <b>{nm(d.judge)}</b> ha de triar.</p></>}
-      {k === 'excusa/r' && <><h2 class="q">{d.sit}</h2>{!d.texts.length ? <p class="mid xl">Ningú no ha escrit res. Silenci administratiu.</p> : <div class="texts">{d.texts.map((x: any, i: number) => <div class="card" style={{ ...tcol(s, pl(s, x.pid)?.team), opacity: i === d.win ? 1 : 0.55 }}>{i === d.win && <b>🏆 Guanya!</b>} {x.t}<div><Chip s={s} p={pl(s, x.pid)} /></div></div>)}</div>}{d.win === null && d.texts.length > 0 && <p class="mid">El jutge no s'ha mullat. Zero punts.</p>}</>}
+      {g.k === 'reves' && <Reves h={h} s={s} key={g.r} />}
+      {k === 'excusa/write' && <><h1 class="q">{d.sit}</h1><Writing h={h} s={s} /><p class="mid xl" style={tcol(s, d.jury)}>⚖️ Jurat: <b class="tc">{s.teams[d.jury].emoji} {s.teams[d.jury].name}</b></p></>}
+      {k === 'excusa/vote' && <><h2 class="q">{d.sit}</h2><div class="texts">{d.texts.map((x: any, i: number) => <div class="card"><b>{'ABC'[i]}</b> {x.t}</div>)}</div><p class="mid xl">⚖️ Vota tot l'equip <b class="tc" style={tcol(s, d.jury)}>{s.teams[d.jury].name}</b>. De qui són? Ja es veurà.</p></>}
+      {k === 'excusa/r' && <><h2 class="q">{d.sit}</h2>{!d.texts.length ? <p class="mid xl">Ningú no ha escrit res. Silenci administratiu.</p> : <div class="texts">{d.texts.map((x: any, i: number) => <div class="card" style={{ ...tcol(s, pl(s, x.pid)?.team), opacity: d.win.includes(i) ? 1 : 0.6 }}>{d.win.includes(i) && <b>🏆 {d.win.length > 1 ? 'Empat!' : 'Guanya!'}</b>} {x.t}<div class="row wrap"><b class="tc">{s.teams[pl(s, x.pid)?.team ?? 0]?.name}</b><Chip s={s} p={pl(s, x.pid)} /></div>{d.texts.length > 1 && <div class="chips"><small>{Object.values(d.votes).filter((v) => v === i).length} {Object.values(d.votes).filter((v) => v === i).length === 1 ? 'vot' : 'vots'}</small>{Object.keys(d.votes).filter((v) => d.votes[v] === i).map((v) => <Chip s={s} p={pl(s, v)} />)}</div>}</div>)}</div>}{!d.win.length && d.texts.length > 0 && <p class="mid">El jurat no s'ha mullat. Zero punts.</p>}</>}
       {k === 'impostor/word' && <><h1 class="q">Mira el mòbil. {d.imp.length > 1 ? 'Dues persones no saben' : 'Algú no sap'} la paraula.</h1><p class="mid">En aquest ordre, digueu <b>una sola paraula</b> que hi tingui relació. Feu-ne dues voltes i voteu.</p><ol class="chips mid">{d.speak.map((id: string, i: number) => <Chip s={s} p={pl(s, id)}><small> {i + 1}</small></Chip>)}</ol></>}
       {k === 'impostor/vote' && <h1 class="q">Qui dissimula? Voteu al mòbil.</h1>}
       {k === 'impostor/guess' && <><h1 class="q">Enxampat: {d.caught.map(nm).join(' i ')}!</h1><p class="mid">Última oportunitat: si endevina la paraula, salva l'honor.</p></>}
@@ -125,9 +123,14 @@ function Stage({ h, s }: { h: Host; s: S }) {
         <Bars rows={Object.keys(d.votes).sort((a, b) => d.votes[b] - d.votes[a]).slice(0, 6).map((id) => ({ k: id, label: <><Face p={pl(s, id)} /> {nm(id)}</>, n: d.votes[id], hit: d.imp.includes(id) }))} /></>}
       {k === 'porra/write' && <><h1 class="q">Què passarà el 2027?</h1><p class="mid">Ompliu la porra al mòbil. No es veurà res fins al 31 de desembre de 2027.</p><div class="chips mid">{s.players.filter((p) => p.phone).map((p) => <Chip s={s} p={p} on={!!g.ans[p.id]}>{g.ans[p.id] ? ' ✓' : ''}</Chip>)}</div></>}
       {k === 'porra/r' && <div class="stack mid"><div class="huge">🔐</div><h1>{d.n} {d.n === 1 ? 'porra segellada' : 'porres segellades'}</h1><p>Baixa el fitxer i guarda'l bé (envia'l al grup, per exemple). D'aquí un any s'obre a la mateixa web.</p>{h.full.h.porra && <button class="btn main" onClick={() => download(h.full.h.porra!)}>⬇️ Baixar la porra</button>}</div>}
-      {g.st !== 'r' && g.k !== 'bomba' && !isDuel(g.k) && g.k !== 'aposta' && g.st !== 'pick' && !(g.k === 'reves' && g.st !== 'play') && <Ready s={s} />}
+      {g.st !== 'r' && g.k !== 'bomba' && !isDuel(g.k) && g.k !== 'aposta' && g.st !== 'pick' && !(g.k === 'reves' && g.st !== 'play') && k !== 'excusa/write' && <Ready s={s} />}
     </div>
   );
+}
+/** L'excusa: who is typing right now in each team, and which team has already sent it. */
+function Writing({ h, s }: { h: Host; s: S }) {
+  useTick(400); const d = s.g!.d;
+  return <div class="milt wide">{d.pair.map((t: number) => { const by = excuseOf(s, t), ty = s.players.filter((p) => p.team === t && Date.now() - (h.live[p.id]?._t ?? 0) < 3500 && h.live[p.id]?.ty); return <div class="card" style={tcol(s, t)}><h2 class="tc">{s.teams[t].emoji} {s.teams[t].name}</h2>{by ? <p class="xl">✅ L'ha enviada <b>{pl(s, by)?.name}</b></p> : ty.length ? <><div class="mates">{ty.map((p) => <span><Face p={p} big />{p.name}</span>)}</div><p class="dots">{ty.length > 1 ? 'Estan escrivint' : 'Està escrivint'}</p></> : <p class="xl">🤔 Pensant…</p>}</div>; })}</div>;
 }
 function Duel({ h, s }: { h: Host; s: S }) {
   const g = s.g!, d = g.d, D = g.k === 'milio' ? GAMES.milio : duelDef(d.game), ids: string[] = d.champs.filter(Boolean);
@@ -161,12 +164,19 @@ function Song({ s }: { s: S }) {
 function Quiz({ h, s }: { h: Host; s: S }) {
   const g = s.g!, d = g.d, end = g.st === 'r', by = Object.keys(g.ans).filter((id) => id !== d.me && g.ans[id].v === d.right).sort((a, b) => g.ans[b].p - g.ans[a].p);
   return <div class="quiz"><div>{g.k === 'cancons' ? <Song s={s} /> : g.k === 'pixels' ? <Pixels h={h} s={s} /> : <blockquote class="wa">{d.msg}</blockquote>}</div>
-    <div class="stack">{!end && <h1>{g.k === 'cancons' ? 'Quina cançó és?' : g.k === 'pixels' ? 'Qui és?' : 'Qui ho ha escrit?'}</h1>}{end && <h1>{d.trap ? <>🪤 Trampa! Era {d.right}</> : d.right}</h1>}
+    <div class="stack">{!end && <h1>{g.k === 'cancons' ? 'Quina cançó és?' : g.k === 'pixels' ? 'Qui és?' : 'Qui ho ha escrit?'}</h1>}{end && <h1>{g.k === 'whats' && <NameFace s={s} n={d.right} />} {d.trap ? <>🪤 Trampa! Era {d.right}</> : d.right}</h1>}
       {!end && !d.co && <p class="xl">Escriviu el títol o el grup al mòbil i trieu-la.</p>}
-      {!end && d.co && <div class="opts">{d.co.map((c: string) => <span class={'card' + (d.no?.includes(c) ? ' gone' : '')}>{c}</span>)}</div>}
+      {!end && d.co && <div class="opts">{d.co.map((c: string) => <span class={'card' + (d.no?.includes(c) ? ' gone' : '')}>{g.k === 'whats' && <NameFace s={s} n={c} />} {c}</span>)}</div>}
       {g.k === 'pixels' && <>{!end && d.lock !== null && <p class="xl">🔒 <b>{s.teams[d.lock].name}</b>, bloquejats fins que un altre equip ho provi.</p>}{end && <p class="xl">{d.win ? <span class="star"><Face p={pl(s, d.win.pid)} big /> <b>{pl(s, d.win.pid)?.name}</b>&nbsp;+{d.win.p}</span> : d.trap ? 'Avui no hi és.' : 'Ningú. Quina vergonya.'}</p>}{d.tries.length > 0 && <div class="chips">{d.tries.map((x: any) => <Chip s={s} p={pl(s, x.pid)}> ha dit {x.v} · −{MISS}</Chip>)}</div>}</>}
-      {end && g.k !== 'pixels' && (by.length ? <><p>L'han encertat:</p><div class="chips">{by.map((id) => <Chip s={s} p={pl(s, id)}> +{g.ans[id].p}</Chip>)}</div><small>Per a l'equip compta la mitjana de tots els seus membres.</small></> : <p class="xl">Ningú. Quina vergonya.</p>)}
+      {end && g.k === 'whats' && <Votes s={s} />}
+      {end && g.k === 'cancons' && (by.length ? <><p>L'han encertat:</p><div class="chips">{by.map((id) => <Chip s={s} p={pl(s, id)}> +{g.ans[id].p}</Chip>)}</div><small>Per a l'equip compta la mitjana de tots els seus membres.</small></> : <p class="xl">Ningú. Quina vergonya.</p>)}
       {end && g.k === 'cancons' && <small>Fragment d'iTunes · <a href={'https://music.apple.com/es/song/' + d.id} target="_blank">Escoltar-la sencera</a></small>}</div></div>;
+}
+/** Who has voted what, the right one first. */
+function Votes({ s }: { s: S }) {
+  const g = s.g!, d = g.d, who = (c: string) => s.players.filter((p) => g.ans[p.id]?.v === c), none = s.players.filter((p) => p.phone && !g.ans[p.id]), rows = [...(d.co as string[])].map((c) => ({ c, l: who(c) })).filter((x) => x.l.length || x.c === d.right).sort((a, b) => Number(b.c === d.right) - Number(a.c === d.right) || b.l.length - a.l.length);
+  return <div class="votes">{rows.map((x) => <div class={'card' + (x.c === d.right ? ' ok' : '')}><span class="vn"><NameFace s={s} n={x.c} /> <b>{x.c}</b> {x.c === d.right && '✅'}</span><div class="chips">{x.l.length ? x.l.map((p) => <Chip s={s} p={p}>{x.c === d.right ? ` +${g.ans[p.id].p}` : ''}</Chip>) : <small>Ningú. Quina vergonya.</small>}</div></div>)}
+    {none.length > 0 && <div class="card"><span class="vn"><b>Sense resposta</b></span><div class="chips">{none.map((p) => <Chip s={s} p={p} on={false} />)}</div></div>}<small>Se sumen els punts de tothom de l'equip.</small></div>;
 }
 function MilioTV({ s }: { s: S }) {
   const g = s.g!, d = g.d, end = g.st === 'r', nm = (id: string) => pl(s, id)?.name;
@@ -187,7 +197,7 @@ function Reves({ h, s }: { h: Host; s: S }) {
   useEffect(() => { if (g.st === 'rec' || g.st === 'r') return; const t = setTimeout(go, d.rp ? 0 : 900); return () => { clearTimeout(t); cur.current?.stop(); cur.current = null; }; }, [g.st, d.rp]);
   const team = <span class="tc" style={tcol(s, d.team)}>{s.teams[d.team].emoji} {s.teams[d.team].name}</span>;
   const words = wordsOf(d.txt).length, tries: any[] = d.tries ?? [], won = tries.findIndex((x) => x.ok);
-  return <div class="stack mid">{g.st === 'r' ? <h1 class="q">«{d.txt}»</h1> : <h1 class="q">Una frase secreta de {words} {words === 1 ? 'paraula' : 'paraules'}</h1>}
+  return <div class="stack mid">{g.st === 'r' ? <h1 class="q">«{d.txt}»</h1> : <><p class="xl">{d.tema.emoji} <b>{d.tema.name}</b></p><h1 class="q">Una frase secreta de {words} {words === 1 ? 'paraula' : 'paraules'}</h1></>}
     {g.st === 'rec' ? <p class="xl">🤫 <b>{pl(s, d.reader)?.name}</b> surt a gravar-la on ningú no el senti. Després, <span class="star"><Face p={who} big /> <b>{who?.name}</b></span> l'haurà de dir al revés.</p> : <>
       <button class={'speaker' + (st === 'on' ? ' on' : '')} aria-label="Tornar a escoltar" onClick={go}>{st === 'on' ? '🔊' : st === 'ko' ? '🙊' : '▶️'}</button>{st === 'ko' && <p>Aquest àudio s'ha perdut.</p>}
       {g.st === 'try' && <p class="xl">Així sona al revés. <span class="star"><Face p={who} big /> <b>{who?.name}</b></span>, a imitar-ho!</p>}
@@ -195,7 +205,7 @@ function Reves({ h, s }: { h: Host; s: S }) {
       {tries.length > 0 && <div class="tries">{tries.map((x) => <Try x={x} />)}</div>}
       {g.st === 'r' && <h1>{won >= 0 ? '🎉 ' : '🫠 '}{g.gain[d.team]} {g.gain[d.team] === 1 ? 'punt' : 'punts'} per a {team}</h1>}</>}</div>;
 }
-const OWN: [keyof Own, string, string][] = [['words', 'Paraula bomba', 'La furgoneta: lloguer, viatge, cotxe, conduir, vermella'], ['questions', 'Qui de nosaltres?', 'Qui tornarà a perdre les claus?'], ['whats', 'Qui ho ha escrit? (Nom: missatge)', 'Anna: Ja soc aquí, on sou?'], ['situations', 'L\'excusa', 'Has cremat la paella davant de tothom.']];
+const OWN: [keyof Own, string, string][] = [['words', 'Paraula bomba', 'La furgoneta: lloguer, viatge, cotxe, conduir, vermella'], ['questions', 'Qui de nosaltres?', 'Qui tornarà a perdre les claus?'], ['whats', 'Qui ho ha escrit? (Nom: missatge)', 'Anna: Ja soc aquí, on sou?'], ['frases', 'Al revés: amics 2026', 'L\'Anna s\'ha tret el carnet'], ['situations', 'L\'excusa', 'Has cremat la paella davant de tothom.']];
 /** Pictures for Pixelats, from this computer. The file name is the answer. */
 function Pics({ h, act }: { h: Host; act: (a: Act) => void }) {
   const l = h.full.h.pics ?? [], put = (a: typeof l) => act({ t: 'ctl', c: 'pics', a });

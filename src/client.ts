@@ -31,7 +31,7 @@ export class Client {
   private draw() { this.subs.forEach((f) => f()); }
   private wantAt = 0;
   /** asks for the faces it doesn't have yet */
-  private want() { if (!this.s) return; const s = this.s, joined = s.players.some((p) => p.id === this.pid), ids = [...(joined ? s.players.filter((p) => p.fv && !faceOf(p.id, p.fv)).map((p) => p.id) : Object.entries(s.gfv ?? {}).filter(([n, v]) => !faceOf('g:' + n, v)).map(([n]) => 'g:' + n))]; if (!ids.length || Date.now() - this.wantAt < 4000) return; this.wantAt = Date.now(); this.own.send({ t: 'want', ids }); }
+  private want() { if (!this.s) return; const s = this.s, joined = s.players.some((p) => p.id === this.pid), ids = [...(joined ? s.players.filter((p) => p.fv && !faceOf(p.id, p.fv)).map((p) => p.id) : []), ...Object.entries(s.gfv ?? {}).filter(([n, v]) => !faceOf('g:' + n, v) && !(joined && s.players.some((p) => p.fv && p.name === n))).map(([n]) => 'g:' + n)]; if (!ids.length || Date.now() - this.wantAt < 4000) return; this.wantAt = Date.now(); this.own.send({ t: 'want', ids }); }
   private hi() { this.main.send({ t: 'hi', pid: this.pid }); }
   now() { return Date.now() + (Number.isFinite(this.skew) ? this.skew : 0); }
   get lost() { return !!this.s && Date.now() - this.at > 13000; }
