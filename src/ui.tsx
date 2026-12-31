@@ -2,7 +2,6 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { answered, GAMES, ORDER, waiting } from './engine';
 import type { Act } from './engine';
-import { PORRA } from './bank/altres';
 import { faceOf, lastFace, onFace } from './faces';
 import type { GameId, Pid, Player, S } from './types';
 
@@ -50,20 +49,19 @@ export function Scores({ s, gain, act }: { s: S; gain?: number[]; act?: (a: Act)
 const NEXT: Record<string, string> = {
   'majoria/q': 'Tancar la votació', 'cancons/q': 'Revelar', 'pixels/q': 'Revelar', 'whats/q': 'Revelar', 'bomba/ready': 'Començar el torn', 'bomba/play': 'Acabar el torn', 'mida/pick': 'Començar', 'mida/play': 'Acabar', 'milio/pick': 'Començar', 'milio/q': 'Tancar i revelar', 'aposta/bet': 'Tancar les apostes', 'aposta/q': 'Revelar', 'duels/pick': 'Veure què s\'ha de fer', 'duels/how': 'Començar el duel', 'duels/play': 'Acabar el duel',
   'reves/rec': 'Saltar', 'reves/try': 'Saltar', 'reves/play': 'Revelar', 'excusa/write': 'Tancar i votar',
-  'excusa/vote': 'Tancar la votació', 'impostor/word': 'Votar', 'impostor/vote': 'Tancar la votació', 'impostor/guess': 'Tancar', 'porra/write': 'Veure els resultats',
+  'excusa/vote': 'Tancar la votació', 'impostor/word': 'Votar', 'impostor/vote': 'Tancar la votació', 'impostor/guess': 'Tancar', 'propos/write': 'Tancar i llegir-los', 'propos/q': 'Revelar',
 };
 /** Buttons of the presenter: the same on the screen and on their phone. */
 export function Controls({ s, act }: { s: S; act: (a: Act) => void }) {
   const [sure, setSure] = useState(false), g = s.g;
   useEffect(() => { if (sure) { const t = setTimeout(() => setSure(false), 3000); return () => clearTimeout(t); } }, [sure]);
   if (!g) return null;
-  const last = g.st === 'r' && (g.k !== 'porra' || g.d.later || !g.d.by?.length || g.d.i >= PORRA.length - 1) && g.r + 1 >= g.n;
+  const last = g.st === 'r' && g.r + 1 >= g.n;
   return (
     <div class="ctl">
       <button class="btn ghost" onClick={() => { if (sure) act({ t: 'ctl', c: 'quit' }); setSure(!sure); }}>{sure ? 'Segur?' : 'Plegar'}</button>
       {g.end && !['bomba', 'duels', 'mida'].includes(g.k) && <button class="btn ghost" onClick={() => act({ t: 'ctl', c: 'time' })}>+30 s</button>}
-      {g.k === 'porra' && g.st === 'r' && g.d.i > 0 && <button class="btn ghost" onClick={() => act({ t: 'ctl', c: 'back' })}>◀ Anterior</button>}
-      <button class="btn main" onClick={() => act({ t: 'ctl', c: 'next', a: g.x })}>{g.st === 'r' ? (last ? (g.show ? (g.k === 'porra' ? 'Comença el concurs' : 'Veure com queda') : 'Tornar al menú') : 'Següent') : NEXT[g.k + '/' + g.st]} ▶</button>
+      <button class="btn main" onClick={() => act({ t: 'ctl', c: 'next', a: g.x })}>{g.st === 'r' ? (last ? (g.show ? (g.k === 'propos' ? 'Comença el concurs' : 'Veure com queda') : 'Tornar al menú') : 'Següent') : NEXT[g.k + '/' + g.st]} ▶</button>
     </div>
   );
 }
@@ -82,12 +80,12 @@ export function Menu({ s, act }: { s: S; act: (a: Act) => void }) {
           <div class={'card game' + (open === k ? ' open' : '')} key={k}>
             <button onClick={() => { setOpen(open === k ? null : k); setN(G.n); }}><i>{G.emoji}</i><span><b>{G.name}</b><small>{done ? '✓ Jugat · ' : ''}{G.when}</small></span></button>
             {open === k && <div class="stack tight"><p>{howOf(k, s)}</p>{k === 'milio' && <Solo s={s} set={(a) => act({ t: 'ctl', c: 'solo', a })} />}{G.fora && <p><b>No dona punts.</b></p>}{few && <p class="warn card">Calen 3 equips com a mínim: un fa de jurat i els altres escriuen.</p>}{none && <p class="warn card">{k === 'whats' ? 'Falten missatges: s\'afegeixen a ⚙️, a la pantalla.' : 'Falten fotos: afegiu-ne a ⚙️, o que almenys 4 persones entrin amb selfie.'}</p>}
-              {k !== 'porra' && k !== 'milio' && <div class="row"><span class="grow">{k === 'bomba' ? 'Torns per equip' : k === 'reves' ? 'Frases per equip' : k === 'excusa' ? 'Vegades de jurat per equip' : k === 'aposta' ? 'Preguntes' : 'Rondes'}</span><button class="btn sq" onClick={() => setN(Math.max(1, n - 1))}>−</button><b class="num">{n}</b><button class="btn sq" onClick={() => setN(Math.min(20, n + 1))}>+</button></div>}
+              {k !== 'propos' && k !== 'milio' && <div class="row"><span class="grow">{k === 'bomba' ? 'Torns per equip' : k === 'reves' ? 'Frases per equip' : k === 'excusa' ? 'Vegades de jurat per equip' : k === 'aposta' ? 'Preguntes' : 'Rondes'}</span><button class="btn sq" onClick={() => setN(Math.max(1, n - 1))}>−</button><b class="num">{n}</b><button class="btn sq" onClick={() => setN(Math.min(20, n + 1))}>+</button></div>}
               <button class="btn main" disabled={none || few} onClick={() => act({ t: 'ctl', c: 'start', a: k, b: n })}>Jugar ▶</button></div>}
           </div>
         );
       })}</div>
-      <div class="row wrap mid"><button class="btn ghost" onClick={() => act({ t: 'ctl', c: 'lobby' })}>👥 Equips i jugadors</button><button class="btn ghost" onClick={() => act({ t: 'ctl', c: 'final' })}>🏆 Classificació final</button>{s.cnt?.porra && <button class="btn ghost" onClick={() => act({ t: 'ctl', c: 'porra' })}>🔮 Resultats de la porra</button>}</div>
+      <div class="row wrap mid"><button class="btn ghost" onClick={() => act({ t: 'ctl', c: 'lobby' })}>👥 Equips i jugadors</button><button class="btn ghost" onClick={() => act({ t: 'ctl', c: 'final' })}>🏆 Classificació final</button></div>
     </div>
   );
 }

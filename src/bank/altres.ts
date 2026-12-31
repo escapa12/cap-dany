@@ -114,18 +114,4 @@ Cava|Cafè|Aigua amb gas|Cervesa|Ratafia|Batut de proteïnes
 Discoteca|Biblioteca|Església|Ikea|Zoo|Museu
 Mitjons|Tanga|Barret|Bufanda|Banyador|Corbata
 `.trim();
-/** p = people, as many as you want · o = one option · t = text */
-export const PORRA = [
-  { q: 'Qui es casarà?', t: 'p' },
-  { q: 'Qui tindrà un fill?', t: 'p' },
-  { q: 'Qui s\'enamorarà?', t: 'p' },
-  { q: 'Qui canviarà de feina?', t: 'p' },
-  { q: 'Qui es mudarà de casa?', t: 'p' },
-  { q: 'Qui marxarà a viure lluny?', t: 'p' },
-  { q: 'Qui es trencarà alguna cosa?', t: 'p' },
-  { q: 'Qui farà el ridícul més gran del 2027?', t: 'p' },
-  { q: 'Quants serem el pròxim Cap d\'Any?', t: 'o', o: ['Menys', 'Els mateixos', 'Més', 'Cadascú a casa seva'] },
-  { q: 'La teva predicció absurda per al 2027', t: 't' },
-] as { q: string; t: 'p' | 'o' | 't'; o?: string[] }[];
-export const NOBODY = 'Ningú';
 export const lines = (s: string) => s.split('\n').map((l) => l.trim()).filter(Boolean);

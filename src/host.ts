@@ -35,7 +35,10 @@ export class Host {
 
   constructor(f: Full | null) {
     // a game that this version no longer has, or has changed
-    const g = f?.s.g; if (f && g && (!GAMES[g.k] || g.u === undefined || (g.k === 'reves' && !g.d.tema) || (g.k === 'bomba' && !g.d.guess) || (g.k === 'milio' && !g.d.hits) || (g.k === 'excusa' && g.d.jury === undefined) || (g.k === 'porra' && g.st === 'r' && !g.d.by))) { f.s.g = null; f.s.phase = 'menu'; }
+    const g = f?.s.g; if (f && g && (!GAMES[g.k] || g.u === undefined || (g.k === 'reves' && !g.d.tema) || (g.k === 'bomba' && !g.d.guess) || (g.k === 'milio' && !g.d.hits) || (g.k === 'excusa' && g.d.jury === undefined))) { f.s.g = null; f.s.phase = 'menu'; }
+    // a contest that began with the old predictions
+    if (f?.s.show) { const sh = f.s.show as any, n = (k: string) => (k === 'porra' ? 'propos' : k); sh.opts = sh.opts.map(n); sh.sel = sh.sel && n(sh.sel); for (const x of sh.done) x.k = n(x.k); }
+    if (f) { f.s.log = f.s.log.filter((l) => GAMES[l.k]); delete (f.h as any).porra; }
     this.full = f ?? withKept(newFull(newCode())); this.full.s.cnt = counts(this.full); this.save(); this.faces();
     this.main = chan('cd-' + this.full.s.code, (m) => {
       if (m.t === 'hi' && typeof m.pid === 'string') { this.beat(m.pid); this.line(m.pid); this.soon(); }
