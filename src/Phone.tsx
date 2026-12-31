@@ -5,7 +5,6 @@ import { encode, play, record, unlock, type Rec } from './audio';
 import { Chip, Clock, Face, GuestFace, Controls, Menu, pl, Scores, tcol, TeamsEdit, useSub } from './ui';
 import { Play } from './duels';
 import { PORRA } from './bank/altres';
-import { loadPhoto } from './faces';
 import type { Player, S } from './types';
 
 const FACES = '🍾 🍇 🥳 🤕 🦄 🐗 🐙 🦑 🐸 🦥 🐔 🦩 🧀 🥓 🌶️ 🍆 🍑 🥑 🤡 👽 🤖 🧟 🧛 👻 💩 🗿 🪩 🚜'.split(' ');
@@ -24,7 +23,7 @@ export function Phone({ code }: { code: string }) {
         {pres && ctl && !g && s.phase !== 'game' ? (s.phase === 'lobby' ? <><TeamsEdit s={s} act={act} /><button class="btn main" onClick={() => act({ t: 'ctl', c: 'menu' })}>Comencem ▶</button></> : <Menu s={s} act={act} />)
           : g ? <Step key={g.x} c={c} s={s} act={act} />
           : s.phase === 'final' ? <div class="stack mid"><div class="logo">🏆</div><h1>{ranking(s)[0].i === me.team ? 'Heu guanyat!' : 'No heu guanyat, però heu sopat.'}</h1><Scores s={s} /><p>Has fet {me.pts} {me.pts === 1 ? 'punt' : 'punts'}. Posició {best(s).findIndex((p) => p.pts === me.pts) + 1} de {best(s).length}.</p></div>
-          : <div class="stack mid">{s.mixed ? <><div class="logo">{t?.emoji}</div><h1>Ets de l'equip<br />{t?.name}</h1></> : <h1>Ja hi ets, {me.name}!</h1>}<Photo me={me} act={act} />{s.mixed && <TeamName key={me.team} s={s} me={me} act={act} />}{s.mixed && <div class="chips mid">{s.players.filter((p) => p.team === me.team).map((p) => <Chip s={s} p={p} />)}</div>}<p>{s.phase === 'menu' ? 'Ara es tria el joc. Mira la pantalla.' : s.mixed ? 'Quan tothom estigui a punt, comencem.' : 'Esperant la gent. Els equips es faran a sorts.'}</p>{pres && <p class="card">👑 Portes el comandament: toca la corona per triar jocs i passar de pantalla.</p>}</div>}
+          : <div class="stack mid">{s.mixed ? <><div class="logo">{t?.emoji}</div><h1>Ets de l'equip<br />{t?.name}</h1></> : <h1>Ja hi ets, {me.name}!</h1>}{!s.mixed && <Face p={me} big />}{s.mixed && <TeamName key={me.team} s={s} me={me} act={act} />}{s.mixed && <div class="chips mid">{s.players.filter((p) => p.team === me.team).map((p) => <Chip s={s} p={p} />)}</div>}<p>{s.phase === 'menu' ? 'Ara es tria el joc. Mira la pantalla.' : s.mixed ? 'Quan tothom estigui a punt, comencem.' : 'Esperant la gent. Els equips es faran a sorts.'}</p>{pres && <p class="card">👑 Portes el comandament: toca la corona per triar jocs i passar de pantalla.</p>}</div>}
       </section>
       {pres && g && !(isDuel(g.k) && g.st === 'play' && g.d.champs.includes(c.pid)) && <Controls s={s} act={act} />}
     </main>
@@ -36,20 +35,10 @@ function Join({ s, pid, code, busy, fail, onJoin, onBack }: { s: S; pid: string;
   return <main class="page narrow"><form class="stack" onSubmit={(e) => { e.preventDefault(); if (m.name.trim()) onJoin(m); }}><h1 class="mid">Sala {code}</h1>
     {free ? <><h2 class="mid">Qui ets? Toca la teva cara</h2><div class="who">{list.map((n) => { const p = by(n), taken = !!p && p.id !== pid && p.phone && s.on.includes(p.id); return <button type="button" disabled={taken} class={norm(m.name) === norm(n) ? 'on' : ''} onClick={() => set({ ...m, name: n })}><span><GuestFace s={s} n={n} /></span><b>{n}</b>{taken && <small>ja hi és</small>}</button>; })}
       <button type="button" class="new" onClick={() => { setOther(true); set({ ...m, name: '' }); }}><span><i>➕</i></span><b>No hi soc</b></button></div></>
-      : <label>Com et diuen?<input value={m.name} maxLength={16} autoComplete="off" onInput={(e) => set({ ...m, name: e.currentTarget.value })} placeholder="El nom que cridaran" /><small>La foto la poses a la pantalla següent.</small>{list.length > 0 && <button type="button" class="btn ghost" onClick={() => setOther(false)}>Tornar a la llista</button>}</label>}
-    {!free && <details><summary>Emoji, si no poses foto: {m.emoji}</summary><div class="faces">{FACES.map((f) => <button type="button" class={f === m.emoji ? 'on' : ''} onClick={() => set({ ...m, emoji: f })}>{f}</button>)}</div></details>}
+      : <label>Com et diuen?<input value={m.name} maxLength={16} autoComplete="off" onInput={(e) => set({ ...m, name: e.currentTarget.value })} placeholder="El nom que cridaran" />{list.length > 0 && <button type="button" class="btn ghost" onClick={() => setOther(false)}>Tornar a la llista</button>}</label>}
+    {!free && <details><summary>El teu emoji: {m.emoji}</summary><div class="faces">{FACES.map((f) => <button type="button" class={f === m.emoji ? 'on' : ''} onClick={() => set({ ...m, emoji: f })}>{f}</button>)}</div></details>}
     {fail && <p class="warn card">Aquest nom ja el fa servir algú que està connectat. Tria'n un altre.</p>}
     <button class="btn main xl enter" disabled={busy || !m.name.trim() || (free && !list.some((n) => norm(n) === norm(m.name)))}>{busy ? 'Entrant…' : onBack ? 'Desar' : m.name.trim() && (!free || list.some((n) => norm(n) === norm(m.name))) ? `Entrar com a ${m.name}` : free ? 'Tria qui ets' : 'Entrar'}</button>{onBack && <button type="button" class="btn ghost" onClick={onBack}>Tornar</button>}</form></main>;
-}
-/** Photo of the player: choose, move, zoom, send. Stays on the host device. */
-function Photo({ me, act }: { me: Player; act: (a: Act) => void }) {
-  const [im, setIm] = useState<HTMLImageElement | null>(null), [z, setZ] = useState(1.3), [o, setO] = useState({ x: 0, y: 0 }), [err, setErr] = useState(false), cv = useRef<HTMLCanvasElement>(null), g = useRef<{ x: number; y: number } | null>(null);
-  const N = 160, paint = () => { const c = cv.current; if (!c || !im) return; const k = (N / Math.min(im.width, im.height)) * z, w = im.width * k, h = im.height * k, mx = (w - N) / 2, my = (h - N) / 2, x = Math.max(-mx, Math.min(mx, o.x)), y = Math.max(-my, Math.min(my, o.y)); c.getContext('2d')!.drawImage(im, (N - w) / 2 + x, (N - h) / 2 + y, w, h); };
-  useEffect(paint, [im, z, o]);
-  const pick = async (e: any) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (!f) return; try { setIm(await loadPhoto(f)); setO({ x: 0, y: 0 }); setZ(1.3); setErr(false); } catch { setErr(true); } };
-  if (im) return <div class="card stack mid"><b>Arrossega i amplia fins que la cara ompli el cercle</b><canvas ref={cv} class="crop" width={N} height={N} onPointerDown={(e) => { (e.currentTarget as any).setPointerCapture(e.pointerId); g.current = { x: e.clientX, y: e.clientY }; }} onPointerMove={(e) => { if (!g.current) return; const k = N / e.currentTarget.getBoundingClientRect().width, dx = (e.clientX - g.current.x) * k, dy = (e.clientY - g.current.y) * k; g.current = { x: e.clientX, y: e.clientY }; setO((v) => ({ x: v.x + dx, y: v.y + dy })); }} onPointerUp={() => { g.current = null; }} />
-    <input type="range" min="1" max="5" step="0.05" value={z} aria-label="Ampliar" onInput={(e) => setZ(Number(e.currentTarget.value))} /><div class="row"><button class="btn" onClick={() => setIm(null)}>Cancel·lar</button><button class="btn main" onClick={() => { act({ t: 'face', d: cv.current!.toDataURL('image/jpeg', 0.8) }); setIm(null); }}>Aquesta és bona</button></div></div>;
-  return <div class="stack mid tight"><Face p={me} big /><label class={'btn' + (me.fv ? ' ghost' : ' main')}>📸 {me.fv ? 'Canviar la foto' : 'Posa la teva cara'}<input type="file" accept="image/*" capture="user" hidden onChange={pick} /></label><label class="btn ghost">Triar-la de la galeria<input type="file" accept="image/*" hidden onChange={pick} /></label>{err && <p class="warn card">No puc obrir aquesta imatge. Prova'n una altra.</p>}</div>;
 }
 const TE = '🍾 🍇 🥳 🤕 🔥 🦄 🐗 🐙 🦥 🐔 🧀 🌶️ 🍆 🍑 👽 💀 👑 🚜'.split(' ');
 function TeamName({ s, me, act }: { s: S; me: Player; act: (a: Act) => void }) {

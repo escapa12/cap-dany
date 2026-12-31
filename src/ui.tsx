@@ -63,7 +63,7 @@ export function Menu({ s, act }: { s: S; act: (a: Act) => void }) {
         return (
           <div class={'card game' + (open === k ? ' open' : '')} key={k}>
             <button onClick={() => { setOpen(open === k ? null : k); setN(G.n); }}><i>{G.emoji}</i><span><b>{G.name}</b><small>{done ? '✓ Jugat · ' : ''}{G.when}</small></span></button>
-            {open === k && <div class="stack tight"><p>{G.how}</p>{G.fora && <p><b>No dona punts.</b></p>}{none && <p class="warn card">{k === 'whats' ? 'Falten missatges: s\'afegeixen a ⚙️, a la pantalla.' : 'Falten cares: que la gent es faci la foto, o afegiu-ne a ⚙️.'}</p>}
+            {open === k && <div class="stack tight"><p>{G.how}</p>{G.fora && <p><b>No dona punts.</b></p>}{none && <p class="warn card">{k === 'whats' ? 'Falten missatges: s\'afegeixen a ⚙️, a la pantalla.' : 'Falten fotos: carregueu el fitxer de convidats o afegiu-ne a ⚙️.'}</p>}
               {k !== 'porra' && <div class="row"><span class="grow">{k === 'bomba' ? 'Torns per equip' : k === 'reves' ? 'Frases per equip' : k === 'milio' ? 'Preguntes' : 'Rondes'}</span><button class="btn sq" onClick={() => setN(Math.max(1, n - 1))}>−</button><b class="num">{n}</b><button class="btn sq" onClick={() => setN(Math.min(20, n + 1))}>+</button></div>}
               <button class="btn main" disabled={none} onClick={() => act({ t: 'ctl', c: 'start', a: k, b: n })}>Jugar ▶</button></div>}
           </div>
