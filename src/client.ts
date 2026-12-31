@@ -2,6 +2,7 @@
 import { chan, LOCAL, type Chan } from './net';
 import type { Act } from './engine';
 import { faceOf, setFace } from './faces';
+import { BUILD, update } from './version';
 import type { Pid, S } from './types';
 
 const store = LOCAL ? sessionStorage : localStorage; // ?local: each tab is a different person
@@ -15,6 +16,7 @@ export class Client {
   constructor(public code: string) {
     this.main = chan('cd-' + code, (m) => {
       if (m.t !== 's') return;
+      if (m.b !== BUILD) void update(m.b);
       // the message that took the least time to arrive gives the best clock
       this.skew = Math.max(this.skew, m.now - Date.now()); this.at = Date.now(); this.s = m.s; this.want(); this.draw();
     }, (ok) => { this.up = ok; if (ok) this.hi(); this.draw(); });

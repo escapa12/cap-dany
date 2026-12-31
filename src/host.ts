@@ -3,6 +3,7 @@ import { chan, type Chan } from './net';
 import { act, counts, GAMES, guestList, newFull, tick, type Act } from './engine';
 import { decode } from './audio';
 import { setFace } from './faces';
+import { BUILD } from './version';
 import type { Full, Pid } from './types';
 
 const SAVE = 'capdany-host';
@@ -54,7 +55,7 @@ export class Host {
   private faces() { for (const p of this.full.s.players) { const d = this.full.h.faces?.[p.id]; if (d && p.fv) setFace(p.id, p.fv, d); } }
   do(a: Act) { this.set(act(this.full, null, a, Date.now())); }
 
-  private push() { clearTimeout(this.timer); this.timer = 0; this.last = Date.now(); this.main.send({ t: 's', h: this.id, now: Date.now(), s: this.full.s }); }
+  private push() { clearTimeout(this.timer); this.timer = 0; this.last = Date.now(); this.main.send({ t: 's', h: this.id, now: Date.now(), b: BUILD, s: this.full.s }); }
   /** at most one state every 200 ms, always ending with the newest */
   private soon() { if (!this.timer) this.timer = window.setTimeout(() => this.push(), Math.max(0, 200 - (Date.now() - this.last))); }
 

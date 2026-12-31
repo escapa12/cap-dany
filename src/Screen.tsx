@@ -19,6 +19,8 @@ function QR({ url }: { url: string }) { const svg = useMemo(() => { const q = qr
 export function Midnight() { useTick(1000); const d = new Date(), t = new Date(2027, 0, 1).getTime() - d.getTime(); if (t <= 0) return <span>🎉 Bon any 2027!</span>; const h = Math.floor(t / 36e5); if (h > 72) return null; const z = (n: number) => String(n).padStart(2, '0'); return <span title="Falta per al 2027">🕛 {h}:{z(Math.floor(t / 6e4) % 60)}:{z(Math.floor(t / 1000) % 60)}</span>; }
 
 export function Screen() {
+  // the screen too: ask for the newest page once, before starting
+  useEffect(() => { if (LOCAL) return; fetch(location.pathname, { cache: 'reload' }).then((x) => x.text()).then((t) => { const now = /assets\/index-[\w-]+\.js/.exec(t)?.[0], mine = [...document.scripts].map((x) => x.src).find((x) => /assets\/index-/.test(x)); if (now && mine && !mine.endsWith(now) && !sessionStorage.getItem('capdany-' + now)) { sessionStorage.setItem('capdany-' + now, '1'); location.reload(); } }).catch(() => {}); }, []);
   const [host, setHost] = useState<Host | null>(null), old = useMemo(saved, []);
   useEffect(() => () => host?.close(), [host]);
   if (host) return <Live h={host} onNew={() => { host.close(); forget(); setHost(null); location.reload(); }} />;

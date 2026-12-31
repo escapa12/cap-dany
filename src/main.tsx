@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { Component, render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { Screen, Midnight } from './Screen';
 import { Phone } from './Phone';
@@ -27,4 +27,10 @@ function Open() {
     {p && p.q.map((q, i) => <div class="card stack tight left"><b>{q}</b>{p.by.map((b) => <span><u>{b.name}</u>: {b.a[i] || 'en blanc'}</span>)}</div>)}
     <a class="btn ghost" href="#/">Tornar</a></main>;
 }
-render(<App />, document.getElementById('app')!);
+/** A blank page is the worst thing that can happen tonight. */
+class Safe extends Component<{ children: any }, { bad: boolean }> {
+  state = { bad: false };
+  componentDidCatch(e: unknown) { console.error(e); this.setState({ bad: true }); }
+  render() { return this.state.bad ? <main class="page narrow stack mid"><div class="logo">🤕</div><h1>Alguna cosa ha petat</h1><p>No has perdut res: recarrega i tornes on eres.</p><button class="btn main xl" onClick={async () => { try { await fetch(location.pathname + location.search, { cache: 'reload' }); } catch { /* */ } location.reload(); }}>Recarregar</button></main> : this.props.children; }
+}
+render(<Safe><App /></Safe>, document.getElementById('app')!);
