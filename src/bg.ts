@@ -2,9 +2,9 @@
 import { context } from './audio';
 export type Track = 'party' | 'lounge' | 'mida';
 /** Streamed from its author's site, like the songs. If it doesn't load, our own tune plays. */
-export const TUNES = ['Local Forecast - Elevator', 'Local Forecast - Slower', 'Bossa Antigua', 'Lobby Time', 'On Hold for You', 'Airport Lounge', 'Monkeys Spinning Monkeys', ''] as const; // '' = our own
+export const TUNES = ['Bossa Antigua', 'Local Forecast - Elevator', 'Local Forecast - Slower', 'Lobby Time', 'On Hold for You', 'Airport Lounge', 'Monkeys Spinning Monkeys', ''] as const; // '' = our own
 export const CREDIT = { by: 'Kevin MacLeod (incompetech.com)', l: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' };
-const KT = 'capdany-tema';
+const KT = 'capdany-tema-2';
 export const tune = (): string => { try { const t = localStorage.getItem(KT); return t !== null && (TUNES as readonly string[]).includes(t) ? t : TUNES[0]; } catch { return TUNES[0]; } };
 /** Changes the song and plays it at once. */
 export function setTune(t: string) {
