@@ -4,7 +4,7 @@ import qrcode from 'qrcode-generator';
 import { dropPic, forget, getPic, Host, savePic, saved } from './host';
 import { playSong, primeMusic, stopSong, warmMusic } from './music';
 import { LOCAL } from './net';
-import { best, duelDef, GAMES, isDuel, isQuiz, TITLE, MIL_PTS, milTier, PIX, pixLevel, val, stake, GUESS, callers, wordsOf, excuseOf, MISS, ranking, type Act } from './engine';
+import { best, duelDef, GAMES, isDuel, isQuiz, TITLE, MIL_PTS, milTier, PIX, pixLevel, val, stake, GUESS, callers, porraRows, wordsOf, excuseOf, MISS, ranking, type Act } from './engine';
 import { bg, CREDIT, musicOn, setTune, tune, TUNES, setMusic } from './bg';
 import { play, reversed, running, sfx, unlock } from './audio';
 import { Bars, Chip, Face, NameFace, OnlyFace, Clock, Controls, Menu, pl, Ready, Scores, tcol, Try, Fix, num, TeamsEdit, useSub, useTick } from './ui';
@@ -12,7 +12,9 @@ import { Confetti, Hub, HubMenu, Podium } from './Hub';
 import { Count, TempoChart, Watch } from './duels';
 import { Tags } from './mida/Mida';
 import { fmtSize, midaQ } from './mida/mida';
+import { download } from './porra';
 import { forgetKey, hasKey, nit } from './nit';
+import { PORRA } from './bank/altres';
 import { appFaces, faceOf, loadPhoto } from './faces';
 import type { Own, S } from './types';
 
@@ -101,8 +103,8 @@ function Final({ s, act }: { s: S; act: (a: Act) => void }) {
   return <div class="stack mid hub fin"><Confetti colors={r[0].pts === r[1]?.pts ? r.map((x) => x.color) : [r[0].color, '#fff3d6', '#b7e35f']} n={90} loop /><h1 class="title">{r[0].pts === r[1]?.pts ? 'Empat! Es decideix bevent aigua' : <>Guanyen {r[0].name}!</>}</h1>
     <Podium s={s} />
     <h2>Els que han carregat l'equip</h2><div class="chips mid">{b.map((p) => <Chip s={s} p={p}> · {p.pts}</Chip>)}</div>
-    {s.log.length > 0 && <details><summary>Prova per prova</summary><table><thead><tr><th></th>{s.teams.map((t) => <th>{t.emoji}</th>)}</tr></thead><tbody>{s.log.filter((l) => l.k !== 'propos' && GAMES[l.k] && !GAMES[l.k].fora).map((l) => <tr><td>{GAMES[l.k].emoji} {GAMES[l.k].name}</td>{s.teams.map((_, i) => <td>{l.pts[i] ?? 0}</td>)}</tr>)}</tbody></table></details>}
-    <div class="row wrap mid"><button class="btn" onClick={() => act({ t: 'ctl', c: 'menu' })}>Tornar al menú</button></div></div>;
+    {s.log.length > 0 && <details><summary>Prova per prova</summary><table><thead><tr><th></th>{s.teams.map((t) => <th>{t.emoji}</th>)}</tr></thead><tbody>{s.log.filter((l) => l.k !== 'porra' && l.k !== 'propos' && GAMES[l.k] && !GAMES[l.k].fora).map((l) => <tr><td>{GAMES[l.k].emoji} {GAMES[l.k].name}</td>{s.teams.map((_, i) => <td>{l.pts[i] ?? 0}</td>)}</tr>)}</tbody></table></details>}
+    <div class="row wrap mid">{s.cnt?.porra && <button class="btn main" onClick={() => act({ t: 'ctl', c: 'porra' })}>🔮 Resultats de la porra</button>}<button class="btn" onClick={() => act({ t: 'ctl', c: 'menu' })}>Tornar al menú</button></div></div>;
 }
 
 function Stage({ h, s }: { h: Host; s: S }) {
@@ -134,6 +136,8 @@ function Stage({ h, s }: { h: Host; s: S }) {
       {k === 'impostor/r' && <><p class="mid xl">La paraula era <b>{d.word}</b></p><h1 class="q">{d.imp.length > 1 ? 'Impostors' : 'Impostor'}: {d.imp.map((id: string) => `${nm(id)} ${d.caught.includes(id) ? (d.guess[id] ? '(enxampat, però l\'ha endevinada)' : '(enxampat)') : '(se n\'ha sortit!)'}`).join(' · ')}</h1>
         <Bars rows={Object.keys(d.votes).sort((a, b) => d.votes[b] - d.votes[a]).slice(0, 6).map((id) => ({ k: id, label: <><Face p={pl(s, id)} /> {nm(id)}</>, n: d.votes[id], hit: d.imp.includes(id) }))} /></>}
       {g.k === 'propos' && <Propos s={s} />}
+      {k === 'porra/write' && <><h1 class="q">Què passarà el 2027?</h1><p class="mid">Ompliu la porra al mòbil. Quan hi siguin totes, seguim.</p><div class="chips mid">{s.players.filter((p) => p.phone).map((p) => <Chip s={s} p={p} on={!!g.ans[p.id]}>{g.ans[p.id] ? ' ✓' : ''}</Chip>)}</div></>}
+      {k === 'porra/r' && <PorraTV h={h} s={s} />}
       {g.st !== 'r' && g.k !== 'bomba' && !isDuel(g.k) && g.k !== 'aposta' && !g.d.champs && g.st !== 'pick' && !(g.k === 'reves' && g.st !== 'play') && k !== 'excusa/write' && <Ready s={s} />}
     </div>
   );
@@ -188,6 +192,15 @@ function Votes({ s }: { s: S }) {
   const g = s.g!, d = g.d, who = (c: string) => s.players.filter((p) => g.ans[p.id]?.v === c), none = s.players.filter((p) => p.phone && !g.ans[p.id]), rows = [...(d.co as string[])].map((c) => ({ c, l: who(c) })).filter((x) => x.l.length || x.c === d.right).sort((a, b) => Number(b.c === d.right) - Number(a.c === d.right) || b.l.length - a.l.length);
   return <div class="votes">{rows.map((x) => <div class={'card' + (x.c === d.right ? ' ok' : '')}><span class="vn"><NameFace s={s} n={x.c} /> <b>{x.c}</b> {x.c === d.right && '✅'}</span><div class="chips">{x.l.length ? x.l.map((p) => <Chip s={s} p={p}>{x.c === d.right ? ` +${g.ans[p.id].p}` : ''}</Chip>) : <small>Ningú. Quina vergonya.</small>}</div></div>)}
     {none.length > 0 && <div class="card"><span class="vn"><b>Sense resposta</b></span><div class="chips">{none.map((p) => <Chip s={s} p={p} on={false} />)}</div></div>}<small>Per a l'equip compta la mitjana de tothom.</small></div>;
+}
+function PorraTV({ h, s }: { h: Host; s: S }) {
+  const d = s.g!.d, p = PORRA[d.i], rows = porraRows(d.by, d.i), top = rows[0]?.who.length ?? 1, face = (n: string) => <NameFace s={s} n={n} />;
+  if (!d.by.length) return <p class="mid xl">Ningú no ha enviat la porra.</p>;
+  if (d.later) return <div class="stack mid"><div class="huge">🔐</div><h1>{d.by.length} {d.by.length === 1 ? 'porra guardada' : 'porres guardades'}</h1><p class="xl">Els resultats, al final de la nit. Ara, el següent.</p></div>;
+  return <div class="stack mid"><small>Pregunta {d.i + 1} de {PORRA.length}</small><h1 class="q">{p.q}</h1>
+    {p.t === 't' ? <div class="preds">{d.by.filter((b: any) => b.a[d.i]).map((b: any) => <div class="card"><b>{face(b.name)} {b.name}</b> {b.a[d.i]}</div>)}</div>
+      : rows.length ? <div class="porra">{rows.slice(0, 7).map((x) => <div class={x.who.length === top ? 'hit' : ''}><i style={{ width: (x.who.length / top) * 100 + '%' }} /><span class="vn">{p.t === 'p' && face(x.v)}<b>{x.v}</b></span><span class="by">{x.who.map(face)}</span><strong>{x.who.length}</strong></div>)}{rows.length > 7 && <small>I també: {rows.slice(7).map((x) => `${x.v} (${x.who.length})`).join(', ')}</small>}</div> : <p class="xl">Ningú no s'ha mullat.</p>}
+    {d.i === PORRA.length - 1 && h.full.h.porra && <button class="btn" onClick={() => download(h.full.h.porra!)}>⬇️ Guardar la porra per comprovar-la d'aquí un any</button>}</div>;
 }
 /** Propòsits creuats: write, read aloud, guess who. */
 function Propos({ s }: { s: S }) {
@@ -254,6 +267,7 @@ function Settings({ h, url, act, close, onNew }: { h: Host; url: string; act: (a
     <Guests act={act} now={h.full.h.own.guests ?? ''} onDone={close} />
     <Pics h={h} act={act} />
     <h3>Corregir punts</h3>{s.teams.map((t, i) => <div class="row"><span class="grow">{t.emoji} {t.name}: <b>{t.pts}</b></span><span class="pmr"><Fix i={i} name={t.name} act={act} /></span></div>)}
+    {h.full.h.porra && <button class="btn" onClick={() => download(h.full.h.porra!)}>⬇️ Baixar la porra</button>}
     <TunePick />
-    <button class="btn ghost" onClick={() => { if (confirm('Es perdran els punts i els jugadors. Segur?')) onNew(); }}>Tancar la sala i fer-ne una de nova</button></div></div>;
+    <button class="btn ghost" onClick={() => { if (confirm('Es perdran els punts, els jugadors i la porra si no l\'has baixada. Segur?')) onNew(); }}>Tancar la sala i fer-ne una de nova</button></div></div>;
 }

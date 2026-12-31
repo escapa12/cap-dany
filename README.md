@@ -11,7 +11,7 @@ Jocs per a la nit de Cap d'Any: una pantalla comuna i un mòbil per persona, per
 Si la pantalla es tanca o es recarrega: `#/pantalla` → «Continuar la sala».
 
 ## Dos modes
-- **Concurs**: propòsits creuats → «Qui de nosaltres?» → qui guanya tria entre dues proves a l'atzar, sense repetir → L'aposta final. Rondes fixades.
+- **Concurs**: porra → propòsits creuats → «Qui de nosaltres?» → qui guanya tria entre dues proves a l'atzar, sense repetir → L'aposta final. Rondes fixades.
 - **Chill**: es veuen tots els jocs i es tria joc i rondes.
 
 Música de fons (es tria a ⚙️), de Kevin MacLeod (incompetech.com), CC BY 4.0. Lletra: Shrikhand (OFL).

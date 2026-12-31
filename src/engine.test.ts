@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { act, answered, playable, unit, val, pixLevel, PIX, cardOf, GAMES, guestList, newFull, ORDER, P, same, songList, suggest, tick, waiting, REF, TAPS } from './engine';
-import { lines, IMPOSTOR } from './bank/altres';
+import { act, answered, playable, unit, val, pixLevel, PIX, cardOf, GAMES, guestList, newFull, ORDER, P, porraRows, same, songList, suggest, tick, waiting, REF, TAPS } from './engine';
+import { lines, IMPOSTOR, PORRA } from './bank/altres';
 import { BETS, FRASES, MIL } from './bank/tancat';
 import { WORDS } from './bank/paraules';
 import { tempoErr } from './tempo';
@@ -82,6 +82,7 @@ for (const k of ORDER) for (const n of [2, 3, 7, 14]) if (k !== 'excusa' || n > 
       f = tick(f, f.s.on, now + 61000, r); expect(f.s.g!.gain[g.d.team]).toBe(val(g)); continue;
     }
     if ((g.k === 'duels' || g.k === 'mida') && g.st === 'play') { g.d.champs.forEach((id: string | null, i: number) => { if (id) f = act(f, id, { t: 'duel', x: g.x, score: i, txt: 'x' }, now, r); }); expect(f.s.g!.st).toBe('r'); continue; }
+    if (g.k === 'porra' && g.st === 'write') { f = act(f, 'p1', { t: 'ans', x: g.x, v: PORRA.map(() => 'a') }, now, r); }
     const w = waiting(f.s);
     if (!w.length) { f = act(f, null, { t: 'ctl', c: 'next', a: g.x }, now, r); continue; }
     for (const id of w) if (f.s.g?.x === g.x) f = act(f, id, { t: 'ans', x: g.x, v: answer(f, id, r) }, now, r);
@@ -89,6 +90,8 @@ for (const k of ORDER) for (const n of [2, 3, 7, 14]) if (k !== 'excusa' || n > 
   }
   expect(f.s.g).toBeNull(); expect(f.s.phase).toBe('menu');
   f.s.log[0].pts.forEach((x, t) => { expect(Number.isFinite(x)).toBe(true); expect(f.s.teams[t].pts).toBe(x); });
+  if (k === 'porra') expect(f.h.porra!.by).toEqual([{ name: 'J1', a: PORRA.map(() => 'a') }]);
+  if (k === 'porra') { f = act(f, null, { t: 'ctl', c: 'porra' }, now, r); expect(f.s.g!.st).toBe('r'); f = act(f, null, { t: 'ctl', c: 'next' }, now, r); expect(f.s.g!.d.i).toBe(1); f = act(f, null, { t: 'ctl', c: 'back' }, now, r); expect(f.s.g!.d.i).toBe(0); expect(porraRows([{ name: 'x', a: [['A', 'B']] }, { name: 'y', a: [['B']] }, { name: 'z', a: [''] }], 0)).toEqual([{ v: 'B', who: ['x', 'y'] }, { v: 'A', who: ['x'] }]); }
 });
 
 it('a phone that disconnects does not block the step', () => {
@@ -133,16 +136,17 @@ it('contest: predictions, «Qui de nosaltres?», the winner chooses between two,
   f = act(f, null, { t: 'ctl', c: 'own', a: { whats: 'J0: hola\nJ1: ei' } }, 0, r); f = act(f, null, { t: 'ctl', c: 'pics', a: [{ id: 'q', n: 'Rosalía' }] }, 0, r); f.s.teams[1].pts = 9; [0, 1, 2].forEach((t) => { f.s.teams[t].named = true; });
   c('concurs'); expect(f.s.phase).toBe('menu'); expect(f.s.teams.map((t) => t.pts)).toEqual([0, 0, 0]); const seen: string[] = [];
   for (let k = 0; f.s.phase === 'menu' && k < 20; k++) {
-    const sh = f.s.show!; if (k === 0) expect(sh.opts).toEqual(['propos']); if (k === 1) expect(sh.opts).toEqual(['majoria']);
+    const sh = f.s.show!; if (k === 0) expect(sh.opts).toEqual(['porra']); if (k === 1) expect(sh.opts).toEqual(['propos']); if (k === 2) expect(sh.opts).toEqual(['majoria']);
     if (sh.opts.length === 2) { expect(sh.sel).toBeNull(); expect(act(f, null, { t: 'ctl', c: 'go' }, now, r)).toBe(f); if (sh.done[sh.done.length - 1].win !== null) expect(sh.by).toBe(sh.done[sh.done.length - 1].win); const me = f.s.players.find((p) => p.team === sh.by)!.id, no = f.s.players.find((p) => p.team !== sh.by)!.id; expect(act(f, no, { t: 'choose', k: sh.opts[1] }, now, r)).toBe(f); f = act(f, me, { t: 'choose', k: sh.opts[1] }, now, r); }
-    const sel = f.s.show!.sel!; expect(seen).not.toContain(sel); seen.push(sel); c('go'); expect(f.s.g!.k).toBe(sel);
+    const sel = f.s.show!.sel!; expect(seen).not.toContain(sel); seen.push(sel); c('go'); expect(f.s.g!.k).toBe(sel); if (sel === 'porra') f = act(f, 'p1', { t: 'ans', x: f.s.g!.x, v: PORRA.map(() => 'a') }, now, r);
     let n = 0; while (f.s.g && n++ < 300) { now += 1000; const g = f.s.g, team = f.s.teams.findIndex((t) => t); if (g.k === 'majoria' && g.st === 'q') for (const p of f.s.players) f = act(f, p.id, { t: 'ans', x: g.x, v: 'p3' }, now, r); else c('next', g.x); expect(team).toBe(0); }
   }
-  expect(seen[0]).toBe('propos'); expect(seen[1]).toBe('majoria'); expect(seen[seen.length - 1]).toBe('aposta'); expect(new Set(seen).size).toBe(12); expect(seen).not.toContain('impostor'); expect(f.s.phase).toBe('final');
+  expect(seen[0]).toBe('porra'); expect(seen[1]).toBe('propos'); expect(seen[2]).toBe('majoria'); expect(seen[seen.length - 1]).toBe('aposta'); expect(new Set(seen).size).toBe(13); expect(seen).not.toContain('impostor'); expect(f.s.phase).toBe('final');
+  c('porra'); expect(f.s.g!.k).toBe('porra'); c('quit'); expect(f.s.phase).toBe('final');
 });
 it('contest: leaving a test half way does not count as done; it can be skipped, or go straight to the bet', () => {
   const r = seeded(5); let f = party(9, r); const c = (x: string, a?: any) => { f = act(f, null, { t: 'ctl', c: x, a }, 0, r); }; f.s.teams.forEach((t) => { t.named = true; });
-  c('concurs'); c('go'); c('quit'); expect(f.s.show!.opts).toEqual(['propos']); c('pass'); expect(f.s.show!.opts).toEqual(['majoria']); c('chill'); expect(f.s.show!.on).toBe(false); c('concurs'); expect(f.s.show!.opts).toEqual(['majoria']); c('last'); expect(f.s.show!.sel).toBe('aposta'); c('go'); expect(f.s.g!.n).toBe(10);
+  c('concurs'); c('go'); c('quit'); expect(f.s.show!.opts).toEqual(['porra']); c('pass'); expect(f.s.show!.opts).toEqual(['propos']); c('pass'); expect(f.s.show!.opts).toEqual(['majoria']); c('chill'); expect(f.s.show!.on).toBe(false); c('concurs'); expect(f.s.show!.opts).toEqual(['majoria']); c('last'); expect(f.s.show!.sel).toBe('aposta'); c('go'); expect(f.s.g!.n).toBe(10);
 });
 it('pixelats: always the pictures, and many fine steps before it is clear', () => {
   const r = seeded(8); let f = party(6, r); for (const p of f.s.players) f = act(f, p.id, { t: 'face', d: 'data:image/png;base64,AA' }, 0, r); f = act(f, null, { t: 'ctl', c: 'pics', a: [{ id: 'a', n: 'J1 2' }, { id: 'b', n: 'J2' }] }, 0, r); f = act(f, null, { t: 'ctl', c: 'start', a: 'pixels' }, 0, r); expect(f.s.g!.n).toBe(10);
@@ -262,7 +266,7 @@ it('pixelats without pictures: with selfies, one round each, and only if there a
   f = act(f, null, { t: 'ctl', c: 'start', a: 'pixels' }, 0, r); expect(f.s.g!.n).toBe(5); const seen = new Set<string>(); while (f.s.g) { seen.add(f.s.g.d.right); f = act(f, null, { t: 'ctl', c: 'next' }, 1, r); } expect(seen.size).toBe(5);
 });
 it('somebody who arrives in the middle of the contest gets the smallest team and can play at once', () => {
-  const r = seeded(9); let f = party(17, r); f.s.teams.forEach((t) => { t.named = true; }); const c = (x: string) => { f = act(f, null, { t: 'ctl', c: x }, 0, r); }; c('concurs'); c('go'); c('next'); c('next'); c('go'); expect(f.s.g!.k).toBe('majoria');
+  const r = seeded(9); let f = party(17, r); f.s.teams.forEach((t) => { t.named = true; }); const c = (x: string) => { f = act(f, null, { t: 'ctl', c: x }, 0, r); }; c('concurs'); c('go'); c('next'); c('next'); c('pass'); c('go'); expect(f.s.g!.k).toBe('majoria');
   f = act(f, 'tard', { t: 'join', name: 'Tard', emoji: 'x' }, 1, r); const p = P(f.s, 'tard')!; expect(f.s.teams.map((_, t) => f.s.players.filter((x) => x.team === t).length)).toEqual([6, 6, 6]); expect(waiting(f.s)).toContain('tard');
   f = act(f, 'tard', { t: 'ans', x: f.s.g!.x, v: 'p1' }, 2, r); expect(f.s.g!.ans[p.id]).toBe('p1');
 });

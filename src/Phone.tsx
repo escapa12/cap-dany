@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Client, me0, saveMe } from './client';
 import { best, BET, CALL_S, duelDef, GAMES, GUESS, excuseOf, isDuel, MISS, norm, OPTS_S, PASSES, ranking, songList, stake, val, suggest, wordsOf, type Act, canTake, plays } from './engine';
 import { encode, play, record, unlock, type Rec } from './audio';
-import { Chip, Clock, Face, GuestFace, OnlyFace, Controls, Menu, pl, Scores, num, tcol, TeamsEdit, Try, useSub } from './ui';
+import { Chip, Clock, Face, GuestFace, NameFace, OnlyFace, Controls, Menu, pl, Scores, num, tcol, TeamsEdit, Try, useSub } from './ui';
 import { Play } from './duels';
 import { HubPhone } from './Hub';
+import { NOBODY, PORRA } from './bank/altres';
 import { loadPhoto } from './faces';
 import type { Player, S } from './types';
 
@@ -28,7 +29,7 @@ export function Phone({ code }: { code: string }) {
           : <div class="stack mid">{s.mixed ? <><div class="logo">{t?.emoji}</div><h1>Ets de l'equip<br />{t?.name}</h1></> : <h1>Ja hi ets, {me.name}!</h1>}{!s.mixed && <Face p={me} big />}{(s.phase === 'names' || (s.mixed && s.phase === 'lobby')) && <TeamName key={me.team} s={s} me={me} act={act} />}{s.mixed && <div class="chips mid">{s.players.filter((p) => p.team === me.team).map((p) => <Chip s={s} p={p} />)}</div>}<p>{s.phase === 'names' ? 'Quan tots els equips tinguin nom, comencem.' : s.phase === 'menu' ? 'Ara es tria el joc. Mira la pantalla.' : s.mixed ? 'Quan tothom estigui a punt, comencem.' : 'Esperant la gent. Els equips es faran a sorts.'}</p>{pres && <p class="card">👑 Portes el comandament: toca la corona per triar jocs i passar de pantalla.</p>}</div>}
       </section>
       {pres && s.phase === 'names' && <div class="ctl"><button class="btn main" onClick={() => act({ t: 'ctl', c: 'menu' })}>A jugar! ▶</button></div>}
-      {pres && g && !(g.k === 'propos' && g.st === 'write' && !g.ans[c.pid]) && !(isDuel(g.k) && g.st === 'play' && g.d.champs.includes(c.pid)) && <Controls s={s} act={act} />}
+      {pres && g && !((g.k === 'porra' || g.k === 'propos') && g.st === 'write' && !g.ans[c.pid]) && !(isDuel(g.k) && g.st === 'play' && g.d.champs.includes(c.pid)) && <Controls s={s} act={act} />}
     </main>
   );
 }
@@ -102,6 +103,8 @@ function Step({ c, s, act }: { c: Client; s: S; act: (a: Act) => void }) {
     case 'propos/write': return !d.to[id] ? <Wait e="📝" t="Estan escrivint propòsits" p="Has entrat quan ja havien començat. Ajuda a endevinar!" /> : <Propos key={d.to[id]} s={s} to={d.to[id]} sent={mine} onSend={ans} />;
     case 'propos/q': return d.cur.to === id ? <>{Top}<h2 class="q">Aquest propòsit és per a tu</h2><p class="card mid xl">«{d.cur.t}»</p><p class="mid">Qui te l'ha escrit? Només tens un intent.</p>{pick(people(s.players.filter((p) => p.id !== id && d.list.some((x: any) => x.from === p.id)).map((p) => p.id)), mine, (v) => { if (!mine) ans(v); }, true)}</> : <Wait e="🤫" t={`Propòsit per a ${nm(d.cur.to)}`} p="Es llegeix a la pantalla. Si l'has escrit tu, dissimula." />;
     case 'propos/r': return <Wait e={d.guess === d.cur.from ? '🎯' : '🙈'} t={`L'ha escrit ${nm(d.cur.from)}`} p={d.guess === d.cur.from ? `${nm(d.cur.to)} ho ha encertat.` : d.guess ? `${nm(d.cur.to)} ha dit ${nm(d.guess)}.` : ''} />;
+    case 'porra/write': return <Porra s={s} sent={!!mine} onSend={ans} />;
+    case 'porra/r': if (d.later) return <Wait e="🔐" t="Porra guardada" p="Els resultats, al final de la nit." />; { const b = d.by.find((x: any) => x.name === me.name), a = b && [].concat(b.a[d.i] || []).join(', '); return <Wait e="🔮" t={PORRA[d.i].q} p={b ? (a ? 'Tu has dit: ' + a : 'La vas deixar en blanc.') : 'Mira la pantalla.'} />; }
     default: return Res;
   }
 }
@@ -109,6 +112,23 @@ const buzz = (e: HTMLElement | null) => { if (e) try { navigator.vibrate?.(120);
 const Go = ({ s, act }: { s: S; act: (a: Act) => void }) => <button class="btn main xl" onClick={() => act({ t: 'go', x: s.g!.x })}>Som-hi!</button>;
 function Secret({ text, hint }: { text: string; hint: string }) { const [o, set] = useState(false); return <div class="stack mid"><button class="card secret" onClick={() => set(!o)}>{o ? <><h1>{text}</h1><p>{hint}</p></> : <><div class="logo">🙈</div><p>Toca per mirar-ho. Que no et vegin.</p></>}</button></div>; }
 function Write({ q, onSend, onType }: { q: string; onSend: (v: string) => void; onType: () => void }) { const [t, set] = useState(''); return <div class="stack"><h2 class="q">{q}</h2><textarea rows={4} maxLength={160} value={t} onInput={(e) => { set(e.currentTarget.value); onType(); }} placeholder="La vostra millor excusa" /><small class="mid">{t.length} de 160</small><button class="btn main xl" disabled={!t.trim()} onClick={() => onSend(t)}>Enviar per l'equip</button><p class="mid"><b>Només compta la primera que s'enviï.</b> Pots escriure tu o qualsevol del teu equip.</p></div>; }
+function Porra({ s, sent, onSend }: { s: S; sent: boolean; onSend: (v: (string | string[])[]) => void }) {
+  const [a, set] = useState<(string | string[])[]>(() => PORRA.map((p) => (p.t === 'p' ? [] : ''))), [more, setMore] = useState<string[]>([]), put = (i: number, v: string | string[]) => set(a.map((x, k) => (k === i ? v : x)));
+  const names = [...new Set([...s.players.map((p) => p.name), ...(s.guests ?? []).filter((n) => !s.players.some((p) => norm(p.name) === norm(n))), ...more])].sort((x, y) => x.localeCompare(y, 'ca'));
+  const tog = (i: number, n: string) => { const l = a[i] as string[]; put(i, l.includes(n) ? l.filter((x) => x !== n) : n === NOBODY ? [n] : [...l.filter((x) => x !== NOBODY), n]); };
+  const n = a.filter((x) => x.length).length;
+  if (sent) return <Wait e="🔮" t="Porra enviada" p="Quan hi siguin totes, seguim." />;
+  return <div class="stack"><p class="mid">Tria tantes persones com vulguis. Al final, tothom veurà què ha dit cadascú.</p>{PORRA.map((p, i) => <div class="card stack tight"><b>{p.q}</b>{p.t === 't' ? <textarea rows={2} maxLength={200} value={a[i] as string} onInput={(e) => put(i, e.currentTarget.value)} />
+    : p.t === 'o' ? <div class="picks small">{p.o!.map((o) => <button class={a[i] === o ? 'on' : ''} onClick={() => put(i, a[i] === o ? '' : o)}>{o}</button>)}</div>
+    : <div class="who mini">{[...names, NOBODY].map((o) => <button aria-pressed={a[i].includes(o)} class={(a[i] as string[]).includes(o) ? 'on' : ''} onClick={() => tog(i, o)}><span>{o === NOBODY ? <i>🙅</i> : <><i>{o[0]}</i><NameFace s={s} n={o} /></>}</span><b>{o}</b></button>)}<Other onAdd={(o) => { setMore([...more, o]); put(i, [...(a[i] as string[]).filter((x) => x !== NOBODY && x !== o), o]); }} /></div>}</div>)}
+    <button class="btn main xl" disabled={!n} onClick={() => onSend(a)}>Enviar la meva porra ({n} de {PORRA.length})</button><small class="mid">Es poden deixar preguntes en blanc. Després no es pot canviar.</small></div>;
+}
+/** Somebody who isn't here tonight. */
+function Other({ onAdd }: { onAdd: (n: string) => void }) {
+  const [t, set] = useState<string | null>(null);
+  return t === null ? <button class="new" onClick={() => set('')}><span><i>➕</i></span><b>Algú altre</b></button> : <form class="other" onSubmit={(e) => { e.preventDefault(); if (t.trim()) onAdd(t.trim()); set(null); }}><input value={t} autoFocus maxLength={16} aria-label="Nom" placeholder="Nom" onInput={(e) => set(e.currentTarget.value)} /><button class="btn">Afegir</button></form>;
+}
+
 function Propos({ s, to, sent, onSend }: { s: S; to: string; sent?: string; onSend: (v: string) => void }) {
   const p = pl(s, to), [t, set] = useState(sent ?? ''), [ed, setEd] = useState(!sent);
   if (!ed) return <div class="stack mid"><Wait e="✉️" t="Propòsit enviat" p="Quan hi siguin tots, els llegirem en veu alta. No diguis a qui has escrit!" /><button class="btn ghost" onClick={() => setEd(true)}>Canviar-lo</button></div>;
