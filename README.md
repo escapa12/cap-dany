@@ -14,4 +14,4 @@ Si la pantalla es tanca o es recarrega: `#/pantalla` → «Continuar la sala».
 - **Concurs**: porra → «Qui de nosaltres?» → qui guanya tria entre dues proves a l'atzar, sense repetir → L'aposta final. Rondes fixades.
 - **Chill**: es veuen tots els jocs i es tria joc i rondes.
 
-Música: «Monkeys Spinning Monkeys», de Kevin MacLeod (incompetech.com), CC BY 4.0. Lletra: Shrikhand (OFL).
+Música de fons (es tria a ⚙️), de Kevin MacLeod (incompetech.com), CC BY 4.0. Lletra: Shrikhand (OFL).

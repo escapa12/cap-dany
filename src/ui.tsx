@@ -73,7 +73,7 @@ export function Menu({ s, act }: { s: S; act: (a: Act) => void }) {
   return (
     <div class="stack">
       <button class="btn main" onClick={() => { if (s.show || !pts || confirm('El concurs comença amb tots els punts a zero. Som-hi?')) act({ t: 'ctl', c: 'concurs' }); }}>🍇 {s.show?.done.length ? 'Tornar al concurs' : 'Començar el concurs'}</button>
-      <div class="menu">{ORDER.filter((k) => !GAMES[k].off).map((k) => {
+      <div class="menu">{ORDER.filter((k) => !GAMES[k].off && (k !== 'whats' || !!s.cnt?.whats)).map((k) => {
         const G = GAMES[k], none = (k === 'whats' && !s.cnt?.whats) || (k === 'pixels' && (s.cnt?.pixels ?? 0) < (s.cnt?.pics ? 1 : 4)), few = k === 'excusa' && new Set(s.players.filter((p) => p.phone).map((p) => p.team)).size < 3, done = s.log.some((l) => l.k === k);
         return (
           <div class={'card game' + (open === k ? ' open' : '')} key={k}>

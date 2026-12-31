@@ -11,7 +11,7 @@ export const saved = (): Full | null => { try { const f = JSON.parse(localStorag
 export const forget = () => { localStorage.removeItem(SAVE); idb((s) => s.delete(IDBKeyRange.bound('0', '9~'))).catch(() => {}); };
 // what belongs to the night and not to a room: guests, own jokes, faces and pictures survive a new room
 const KEPT = 'capdany-kept';
-const withKept = (f: Full): Full => { try { const k = JSON.parse(localStorage.getItem(KEPT) ?? 'null'); if (k) { Object.assign(f.h, k); f.s.guests = guestList(k.own?.guests ?? '').map((x) => x.n); } } catch { /* */ } return f; };
+const withKept = (f: Full): Full => { try { const k = JSON.parse(localStorage.getItem(KEPT) ?? 'null'); if (k) { Object.assign(f.h, k); f.s.guests = guestList(k.own?.guests ?? '').map((x) => x.n); f.s.title = k.own?.title; } } catch { /* */ } return f; };
 export const picKey = (id: string) => 'pic-' + id;
 export const savePic = (id: string, d: string) => idb((s) => s.put(d, picKey(id)));
 export const getPic = (id: string) => idb((s) => s.get(picKey(id))) as Promise<string | undefined>;

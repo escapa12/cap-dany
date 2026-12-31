@@ -19,7 +19,7 @@ function App() {
 }
 function Home() {
   const [c, set] = useState('');
-  return <main class="page narrow stack mid"><div class="logo">🍾</div><h1 class="title">Pessigàvers<br />de Cap d'Any</h1>
+  return <main class="page narrow stack mid"><div class="logo">🍾</div><h1 class="title">El concurs<br />de Cap d'Any</h1>
     <form class="stack" onSubmit={(e) => { e.preventDefault(); if (c.length === 4) location.hash = '/' + c; }}><input class="codein" value={c} maxLength={4} autoCapitalize="characters" autoComplete="off" spellcheck={false} placeholder="CODI" aria-label="Codi de la sala" onInput={(e) => { const v = e.currentTarget.value.toUpperCase().replace(/[^A-Z]/g, ''); e.currentTarget.value = v; set(v); }} /><button class="btn main xl" disabled={c.length !== 4}>Entrar a la sala</button></form>
     <hr /><a class="btn" href="#/pantalla">📺 Fer de pantalla de tots</a><a class="btn ghost" href="#/porra">🔮 Obrir una porra guardada</a></main>;
 }

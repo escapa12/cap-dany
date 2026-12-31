@@ -22,6 +22,8 @@ export const GAMES: Record<GameId, { name: string; emoji: string; how: string; w
   aposta: { name: 'L\'aposta final', emoji: '🎰', when: 'Per acabar', n: 10, how: 'Deu preguntes. Els vostres punts es reparteixen en deu bosses, una per pregunta. Primer surt la temàtica i cada equip aposta entre el 25 % i el 75 % de la bossa. Després surt la pregunta: si l\'encerteu, ho sumeu; si no, ho perdeu.' },
   porra: { name: 'La porra del 2027', emoji: '🔮', when: 'Per escalfar', n: 1, how: 'Cadascú fa les seves prediccions per al 2027: qui es casarà, qui tindrà un fill… Es pot triar més d\'una persona. Quan hi siguin totes, es miren els resultats i es guarden per comprovar-los d\'aquí un any. No puntua.' },
 };
+/** The general version; each group can have its own, in its private content. */
+export const TITLE = 'El concurs de Cap d\'Any';
 export const ORDER: GameId[] = ['majoria', 'cancons', 'bomba', 'duels', 'mida', 'milio', 'pixels', 'reves', 'whats', 'excusa', 'aposta', 'porra', 'impostor'];
 export const TEAMS = [
   { name: 'Els del cava', emoji: '🍾', color: '#ffcc33' }, { name: 'Els del raïm', emoji: '🍇', color: '#b98bff' },
@@ -553,7 +555,7 @@ function ctl(f: Full, a: { c: string; a?: any; b?: any }, now: number, r: Rnd): 
     case 'pres': if (!P(s, a.a)?.phone) return false; s.pres = a.a; return true;
     case 'pts': { const t = s.teams[a.a]; if (!t) return false; t.pts += Number(a.b) || 0; return true; }
     case 'own': h.own = { ...h.own, ...a.a }; s.guests = guestList(h.own.guests ?? '').map((x) => x.n); faces(f); return true;
-    case 'pack': h.own.guests = String(a.a.guests ?? h.own.guests ?? ''); h.gf = { ...h.gf, ...a.a.faces }; if (a.a.whats) h.own.whats = String(a.a.whats); if (a.a.frases) h.own.frases = String(a.a.frases); if (a.a.pics) h.pics = [...(h.pics ?? []).filter((x) => !a.a.pics.some((y: any) => y.id === x.id)), ...a.a.pics]; if (a.a.nit) h.nit = String(a.a.nit); s.guests = guestList(h.own.guests).map((x) => x.n); faces(f); return true;
+    case 'pack': h.own.guests = String(a.a.guests ?? h.own.guests ?? ''); h.gf = { ...h.gf, ...a.a.faces }; if (a.a.whats) h.own.whats = String(a.a.whats); if (a.a.frases) h.own.frases = String(a.a.frases); if (a.a.pics) h.pics = [...(h.pics ?? []).filter((x) => !a.a.pics.some((y: any) => y.id === x.id)), ...a.a.pics]; if (a.a.title) s.title = h.own.title = String(a.a.title).slice(0, 40); if (a.a.nit) h.nit = String(a.a.nit); s.guests = guestList(h.own.guests).map((x) => x.n); faces(f); return true;
     case 'pics': h.pics = a.a; return true;
     case 'app': h.app = a.a; faces(f); return true;
     case 'noface': { const p = P(s, a.a); if (!p) return false; delete h.faces?.[p.id]; delete p.fv; return true; }

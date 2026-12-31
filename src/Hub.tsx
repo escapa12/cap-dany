@@ -1,6 +1,6 @@
 // The contest: the podium of the teams, the twelve grapes (one per test) and what comes next.
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { GAMES, ranking, SHOW, type Act } from './engine';
+import { GAMES, ranking, SHOW, TITLE, type Act } from './engine';
 import { Face, Fix, num, pl, tcol } from './ui';
 import type { GameId, Pid, S } from './types';
 
@@ -28,17 +28,19 @@ export function Podium({ s, act }: { s: S; act?: Do }) {
   const last = s.show?.on ? s.show.done[s.show.done.length - 1] : undefined;
   return <div class="podi">{s.teams.map((t, i) => s.players.some((p) => p.team === i) && <Stand key={i + '-' + (s.show?.done.length ?? 0)} s={s} i={i} prev={t.pts - (last?.pts[i] ?? 0)} act={act} />)}</div>;
 }
-/** Twelve tests, twelve grapes. The ones already eaten show the test and the colour of who won it. */
+/** Twelve tests, twelve grapes (fewer if some can't be played). The ones already eaten show the test and the colour of who won it. */
 function Grapes({ s }: { s: S }) {
-  const sh = s.show!, mid = sh.done.filter((x) => x.k !== 'porra' && x.k !== 'aposta'), find = (k: GameId) => sh.done.find((x) => x.k === k), seq = [find('porra'), ...Array.from({ length: SHOW.length - 2 }, (_, i) => mid[i]), find('aposta')], now = seq.findIndex((x) => !x);
-  return <div class="grapes" role="img" aria-label={`${sh.done.length} proves jugades de ${SHOW.length}`}>{seq.map((x, i) => <span class={(x ? 'eaten' : '') + (i === now ? ' now' : '') + (i === seq.length - 1 ? ' gold' : '')} style={x ? tcol(s, x.win ?? undefined) : undefined} title={x ? GAMES[x.k].name : ''}>{x ? GAMES[x.k].emoji : i === seq.length - 1 ? '🎰' : ''}</span>)}</div>;
+  const sh = s.show!, teams = new Set(s.players.filter((p) => p.phone).map((p) => p.team)).size;
+  // the tests that this room can't play have no grape
+  const off = (k: GameId) => !sh.done.some((x) => x.k === k) && ((k === 'whats' && !s.cnt?.whats) || (k === 'pixels' && (s.cnt?.pixels ?? 0) < (s.cnt?.pics ? 1 : 4)) || (k === 'excusa' && teams < 3)), all = SHOW.filter((k) => !off(k)), mid = sh.done.filter((x) => x.k !== 'porra' && x.k !== 'aposta'), find = (k: GameId) => sh.done.find((x) => x.k === k), seq = [find('porra'), ...Array.from({ length: all.length - 2 }, (_, i) => mid[i]), find('aposta')], now = seq.findIndex((x) => !x);
+  return <div class="grapes" role="img" aria-label={`${sh.done.length} proves jugades de ${all.length}`}>{seq.map((x, i) => <span class={(x ? 'eaten' : '') + (i === now ? ' now' : '') + (i === seq.length - 1 ? ' gold' : '')} style={x ? tcol(s, x.win ?? undefined) : undefined} title={x ? GAMES[x.k].name : ''}>{x ? GAMES[x.k].emoji : i === seq.length - 1 ? '🎰' : ''}</span>)}</div>;
 }
 const rounds = (k: GameId, s: S) => { const T = new Set(s.players.filter((p) => p.phone).map((p) => p.team)).size, n = GAMES[k].n; return k === 'porra' ? 'Per escalfar: no dona punts' : k === 'bomba' ? `${n} torns per equip` : k === 'reves' ? `${n} frases per equip` : k === 'excusa' ? `${n * T} rondes` : k === 'milio' || k === 'aposta' ? `${n} preguntes` : k === 'duels' ? `${n} duels` : `${n} rondes`; };
 export function Hub({ s, act }: { s: S; act: Do }) {
   const sh = s.show!, last = sh.done[sh.done.length - 1], team = sh.by !== null ? s.teams[sh.by] : null, won = last?.win != null ? s.teams[last.win] : null;
   return <div class="hub">
     {won && <Confetti key={sh.done.length} colors={[won.color, '#fff3d6', '#b7e35f']} />}
-    <h1 class="title">Pessigàvers de Cap d'Any</h1>
+    <h1 class="title">{s.title ?? TITLE}</h1>
     <Podium s={s} act={act} />
     <Grapes s={s} />
     <div class="next">

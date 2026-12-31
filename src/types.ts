@@ -14,11 +14,11 @@ export interface Game {
 /** The contest: which tests are done, and which can come next. */
 export interface Show { on: boolean; done: { k: GameId; win: number | null; pts: number[] }[]; opts: GameId[]; /** team that chooses */ by: number | null; sel: GameId | null }
 export interface S {
-  show?: Show;
+  show?: Show; /** name of the night, if the group has its own */ title?: string;
   code: string; players: Player[]; teams: Team[]; pres: Pid | null; phase: 'lobby' | 'names' | 'menu' | 'game' | 'final';
   g: Game | null; log: { k: GameId; pts: number[] }[]; /** connected phones */ on: Pid[]; /** names to pick when joining */ guests?: string[]; /** guests with a face → version of it */ gfv?: Record<string, number>; /** teams are made: they can choose their name */ mixed?: boolean; /** what there is to play with: messages, pictures */ cnt?: { whats: number; pixels: number; /** pixels are pictures, not the players' faces */ pics?: boolean; /** there are predictions to look at */ porra?: boolean };
 }
-export interface Own { words: string; questions: string; situations: string; /** «Name (nickname in Som joves)», one per line */ guests?: string; /** «Name: message», one per line */ whats?: string; /** phrases about the group for «Al revés», one per line */ frases?: string }
+export interface Own { title?: string; words: string; questions: string; situations: string; /** «Name (nickname in Som joves)», one per line */ guests?: string; /** «Name: message», one per line */ whats?: string; /** phrases about the group for «Al revés», one per line */ frases?: string }
 export interface Porra { at: number; code: string; q: string[]; by: { name: string; a: (string | string[])[] }[] }
 /** What stays on the host device. */
 export interface H { /** version of the private content already loaded */ nit?: string; used: Record<string, string[]>; own: Own; porra: Porra | null; /** by player */ faces?: Record<Pid, string>; /** by nickname in Som joves */ app?: Record<string, string>; /** by guest name, from the guests file */ gf?: Record<string, string>; /** pictures for Pixelats (the images are in IndexedDB) */ pics?: { id: string; n: string; /** one of the group, even if not a guest */ g?: number }[] }

@@ -4,8 +4,8 @@ import qrcode from 'qrcode-generator';
 import { dropPic, forget, getPic, Host, savePic, saved } from './host';
 import { playSong, primeMusic, stopSong, warmMusic } from './music';
 import { LOCAL } from './net';
-import { best, duelDef, GAMES, isDuel, isQuiz, MIL_PTS, milTier, PIX, pixLevel, val, stake, GUESS, callers, porraRows, wordsOf, excuseOf, MISS, ranking, type Act } from './engine';
-import { bg, CREDIT, musicOn, setMusic } from './bg';
+import { best, duelDef, GAMES, isDuel, isQuiz, TITLE, MIL_PTS, milTier, PIX, pixLevel, val, stake, GUESS, callers, porraRows, wordsOf, excuseOf, MISS, ranking, type Act } from './engine';
+import { bg, CREDIT, musicOn, setTune, tune, TUNES, setMusic } from './bg';
 import { play, reversed, running, sfx, unlock } from './audio';
 import { Bars, Chip, Face, NameFace, OnlyFace, Clock, Controls, Menu, pl, Ready, Scores, tcol, Try, Fix, num, TeamsEdit, useSub, useTick } from './ui';
 import { Confetti, Hub, HubMenu, Podium } from './Hub';
@@ -42,7 +42,8 @@ function Live({ h, onNew }: { h: Host; onNew: () => void }) {
   useSub(h); const s = h.full.s, g = s.g, url = `${base}#/${s.code}`, act = (a: Act) => { unlock(); primeMusic(); h.do(a); }, [set, setSet] = useState(false);
   useEffect(() => { let w: any; const f = () => { if (document.visibilityState === 'visible') (navigator as any).wakeLock?.request('screen').then((x: any) => { w = x; }, () => {}); }; f(); document.addEventListener('visibilitychange', f); return () => { document.removeEventListener('visibilitychange', f); w?.release?.(); }; }, []);
   // music: the lounge tune while people come in and choose, softer while they think, nothing when there is something to listen to
-  const [mus, setMus] = useState(musicOn), quiet = !!g && (['cancons', 'reves', 'bomba'].includes(g.k) || (g.k === 'duels' && g.st === 'play')), track = !mus || quiet ? null : g?.k === 'mida' ? 'mida' as const : g ? 'lounge' as const : 'party' as const, vol = track === 'mida' ? 0.45 : g ? 0.14 : 0.32, snd = running();
+  const [mus, setMus] = useState(musicOn), quiet = !!g && (['cancons', 'reves', 'bomba'].includes(g.k) || (g.k === 'duels' && g.st === 'play')), track = !mus || quiet ? null : g?.k === 'mida' ? 'mida' as const : 'party' as const, vol = track === 'mida' ? 0.45 : g ? 0.12 : 0.26, // the same song all along, softer while they think
+    snd = running();
   useEffect(() => { bg(track, vol); }, [track, vol, snd]); useEffect(() => () => bg(null), []);
   useEffect(() => { if (snd) return; const i = setInterval(() => { if (running()) bg(track, vol); }, 700); return () => clearInterval(i); }, [snd, track, vol]);
   const hub = s.phase === 'menu' && !!s.show?.on;
@@ -51,7 +52,7 @@ function Live({ h, onNew }: { h: Host; onNew: () => void }) {
   const nh = g?.k === 'bomba' ? g.d.hits.length : 0, ph = useRef(0); useEffect(() => { if (nh > ph.current) ({ ok: sfx.ok, pass: sfx.pass, bomb: sfx.bomb } as any)[g!.d.hits[nh - 1].v]?.(); ph.current = nh; }, [nh]);
   return (
     <main class={'page screen' + (hub ? ' inhub' : '')}>
-      <header><b class="code">{s.phase === 'lobby' ? '🍾 Pessigàvers de Cap d\'Any' : <>Sala <u>{s.code}</u></>}</b>{s.phase !== 'lobby' && s.phase !== 'final' && !hub && <Scores s={s} gain={g?.st === 'r' ? g.gain : undefined} act={act} />}<span class="row"><Now />{hub && <HubMenu s={s} act={act} />}{!h.up && <span class="warn">Connectant…</span>}<button class={'btn sq ghost' + (mus ? '' : ' mute')} aria-label={mus ? 'Treure la música' : 'Posar música'} onClick={() => { unlock(); setMusic(!mus); setMus(!mus); }}>🎵</button><button class="btn sq ghost" aria-label="Configuració" onClick={() => setSet(true)}>⚙️</button></span></header>
+      <header><b class="code">{s.phase === 'lobby' ? '🍾 ' + (s.title ?? TITLE) : <>Sala <u>{s.code}</u></>}</b>{s.phase !== 'lobby' && s.phase !== 'final' && !hub && <Scores s={s} gain={g?.st === 'r' ? g.gain : undefined} act={act} />}<span class="row"><Now />{hub && <HubMenu s={s} act={act} />}{!h.up && <span class="warn">Connectant…</span>}<button class={'btn sq ghost' + (mus ? '' : ' mute')} aria-label={mus ? 'Treure la música' : 'Posar música'} onClick={() => { unlock(); setMusic(!mus); setMus(!mus); }}>🎵</button><button class="btn sq ghost" aria-label="Configuració" onClick={() => setSet(true)}>⚙️</button></span></header>
       {h.clash && <div class="warn card">Aquesta sala és oberta també en una altra pestanya o dispositiu. Tanca'n una, o la partida es trepitjarà.</div>}
       {!running() && <button class="btn warn" onClick={() => { unlock(); setTimeout(() => location.hash = location.hash, 100); }}>🔇 Toca aquí per activar el so</button>}
       <section class="body">
@@ -228,6 +229,10 @@ function Reves({ h, s }: { h: Host; s: S }) {
       {tries.length > 0 && <div class="tries">{tries.map((x) => <Try x={x} />)}</div>}
       {g.st === 'r' && <h1>{won >= 0 ? '🎉 ' : '🫠 '}{num(g.gain[d.team])} punts per a {team}</h1>}</>}</div>;
 }
+/** Background song: touch one and it plays. */
+function TunePick() {
+  const [t, set] = useState(tune); return <><h3>Música de fons</h3><div class="picks small">{TUNES.map((x) => <button class={x === t ? 'on' : ''} onClick={() => { unlock(); setTune(x); set(x); }}>{x || 'Sintonia pròpia'}</button>)}</div><small>De {CREDIT.by}, amb llicència <a href={CREDIT.url} target="_blank">{CREDIT.l}</a>, tret de la pròpia. La pots treure amb 🎵.</small></>;
+}
 const OWN: [keyof Own, string, string][] = [['words', GAMES.bomba.name, 'La furgoneta: lloguer, viatge, cotxe, conduir, vermella'], ['questions', 'Qui de nosaltres?', 'Qui tornarà a perdre les claus?'], ['whats', 'Qui ho ha escrit? (Nom: missatge)', 'Anna: Ja soc aquí, on sou?'], ['frases', 'Al revés: amics 2026', 'L\'Anna s\'ha tret el carnet'], ['situations', 'L\'excusa', 'Has cremat la paella davant de tothom.']];
 /** Pictures for Pixelats, from this computer. The file name is the answer. */
 function Pics({ h, act }: { h: Host; act: (a: Act) => void }) {
@@ -248,6 +253,6 @@ function Settings({ h, url, act, close, onNew }: { h: Host; url: string; act: (a
     <Pics h={h} act={act} />
     <h3>Corregir punts</h3>{s.teams.map((t, i) => <div class="row"><span class="grow">{t.emoji} {t.name}: <b>{t.pts}</b></span><span class="pmr"><Fix i={i} name={t.name} act={act} /></span></div>)}
     {h.full.h.porra && <button class="btn" onClick={() => download(h.full.h.porra!)}>⬇️ Baixar la porra</button>}
-    <small>Música: «{CREDIT.t}», de {CREDIT.by}, amb llicència <a href={CREDIT.url} target="_blank">{CREDIT.l}</a>.</small>
+    <TunePick />
     <button class="btn ghost" onClick={() => { if (confirm('Es perdran els punts, els jugadors i la porra si no l\'has baixada. Segur?')) onNew(); }}>Tancar la sala i fer-ne una de nova</button></div></div>;
 }
