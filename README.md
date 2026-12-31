@@ -1,4 +1,4 @@
-# Cap d'any, però no tant
+# Pessigàvers de Cap d'Any
 
 Jocs per a la nit de Cap d'Any: una pantalla comuna i un mòbil per persona, per equips. Sense comptes ni PIN.
 
@@ -9,3 +9,9 @@ Jocs per a la nit de Cap d'Any: una pantalla comuna i un mòbil per persona, per
 4. ⚙️ → «Coses nostres»: paraules, preguntes i personatges del grup. Només es guarden en aquell dispositiu.
 
 Si la pantalla es tanca o es recarrega: `#/pantalla` → «Continuar la sala».
+
+## Dos modes
+- **Concurs**: porra → «Qui de nosaltres?» → qui guanya tria entre dues proves a l'atzar, sense repetir → L'aposta final. Rondes fixades.
+- **Chill**: es veuen tots els jocs i es tria joc i rondes.
+
+Música: «Monkeys Spinning Monkeys», de Kevin MacLeod (incompetech.com), CC BY 4.0. Lletra: Shrikhand (OFL).

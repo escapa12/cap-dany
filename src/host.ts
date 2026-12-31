@@ -35,7 +35,7 @@ export class Host {
 
   constructor(f: Full | null) {
     // a game that this version no longer has, or has changed
-    const g = f?.s.g; if (f && g && (!GAMES[g.k] || (g.k === 'reves' && !g.d.tema) || (g.k === 'bomba' && !g.d.guess) || (g.k === 'excusa' && g.d.jury === undefined) || (g.k === 'porra' && g.st === 'r' && !g.d.by))) { f.s.g = null; f.s.phase = 'menu'; }
+    const g = f?.s.g; if (f && g && (!GAMES[g.k] || g.u === undefined || (g.k === 'reves' && !g.d.tema) || (g.k === 'bomba' && !g.d.guess) || (g.k === 'milio' && !g.d.hits) || (g.k === 'excusa' && g.d.jury === undefined) || (g.k === 'porra' && g.st === 'r' && !g.d.by))) { f.s.g = null; f.s.phase = 'menu'; }
     this.full = f ?? withKept(newFull(newCode())); this.full.s.cnt = counts(this.full); this.save(); this.faces();
     this.main = chan('cd-' + this.full.s.code, (m) => {
       if (m.t === 'hi' && typeof m.pid === 'string') { this.beat(m.pid); this.line(m.pid); this.soon(); }
@@ -50,7 +50,7 @@ export class Host {
   private beat(p: Pid) { this.seen.set(p, Date.now()); }
   private online() { const t = Date.now() - 25000; return this.full.s.players.filter((p) => p.phone && (this.seen.get(p.id) ?? 0) > t).map((p) => p.id); }
   private kept = '';
-  private save() { try { localStorage.setItem(SAVE, JSON.stringify(this.full)); const { own, pics, app, gf } = this.full.h, k = JSON.stringify({ own, pics, app, gf }); if (k !== this.kept) { this.kept = k; localStorage.setItem(KEPT, k); } } catch { /* full */ } }
+  private save() { try { localStorage.setItem(SAVE, JSON.stringify(this.full)); const { own, pics, app, gf, used } = this.full.h, k = JSON.stringify({ own, pics, app, gf, used }); if (k !== this.kept) { this.kept = k; localStorage.setItem(KEPT, k); } } catch { /* full */ } }
   private set(f: Full) { if (f === this.full) return; if (f.s.g?.x !== this.full.s.g?.x && f.s.g?.st !== 'r') this.live = {}; /* the result keeps the last picture */ f.s.cnt = counts(f); this.full = f; this.faces(); this.save(); this.soon(); this.draw(); }
   private gkey: unknown[] = []; private gf: Record<string, string> = {};
   private faces() {

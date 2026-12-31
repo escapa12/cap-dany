@@ -1,4 +1,4 @@
-# cap-dany
+# cap-dany · «Pessigàvers de Cap d'Any»
 Vite + Preact + TS, sense base de dades. Tot en català. Repo públic: cap broma privada ni cognom als bancs (van a «Coses nostres», localStorage de la pantalla).
 
 - `src/engine.ts`: totes les regles, pur (`act`, `tick`, `next`). Cada joc = passos `joc/pas`; `g.x` canvia a cada pas i invalida respostes velles. Tests a `engine.test.ts` (partides senceres amb 2, 3, 7 i 14).
@@ -12,3 +12,5 @@ Vite + Preact + TS, sense base de dades. Tot en català. Repo públic: cap broma
 - Push a `main` = desplegament (GitHub Pages via Actions).
 - `src/bg.ts`: música de fons de la pantalla (sintonia pròpia, generada a `src/sintonia.ts`; la de «Qui la té més gran?» es llegeix de `/som-joves/music/mida.mp3`, mateix origen). Callada quan hi ha res a escoltar.
 - `src/tempo.ts`: error del duel de tempo. `same()` / `suggest()` a `engine.ts`: comparar frases i buscar cançons amb faltes.
+- Concurs: `s.show` (fetes, opcions, qui tria), `plan()` / `finish()` / `launch()` a `engine.ts`; pantalla a `src/Hub.tsx` + `hub.css`. Chill = `s.show.on` fals.
+- Punts: `unit()` dona el valor d'una ronda perquè cada prova valgui ~1.000 punts per a un equip perfecte, sigui quin sigui el nombre de rondes o de persones (sempre mitjana de l'equip). L'aposta juga amb bosses (`bagOf`).

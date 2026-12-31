@@ -8,18 +8,18 @@ import { FACES_FAMOUS, IMPOSTOR, lines, PORRA, QUESTIONS, SITUATIONS } from './b
 
 export type Rnd = () => number;
 export const GAMES: Record<GameId, { name: string; emoji: string; how: string; when: string; n: number; /** just for fun: gives no points */ fora?: boolean; /** retired: not in the menu */ off?: boolean }> = {
-  majoria: { name: 'Qui de nosaltres?', emoji: '🫵', when: 'Aperitiu', n: 10, how: 'Surt una pregunta i cadascú vota una persona des del mòbil. Puntues si votes com la majoria, no si tens raó.' },
-  bomba: { name: 'Paraula bomba', emoji: '💣', when: 'Després de sopar', n: 2, how: 'Una persona de l\'equip endevina durant 60 segons. Els companys li fan endevinar paraules sense dir les prohibides: un cada paraula, per torns, i només la veu qui parla. Els rivals ho veuen tot i tenen el botó de BOMBA. Encert +1, bomba −1.' },
-  duels: { name: 'Duels en directe', emoji: '⚔️', when: 'Entre jocs', n: 5, how: 'Cada equip envia un campió. Cinc proves ràpides: primer en surt només el títol, decidiu qui hi va i llavors s\'explica. Tothom ho segueix en directe a la pantalla. 5, 3 i 1 punts.' },
-  reves: { name: 'Al revés', emoji: '🔄', when: 'Plat fort', n: 3, how: 'L\'app dona una frase secreta d\'un tema: frases fetes, pel·lícules, amics 2026… Algú la grava d\'amagat, l\'app la fa sonar al revés i el rival l\'ha d\'imitar davant de tothom. L\'app torna a girar la gravació i el seu equip ha d\'escriure quina frase era: 5 punts a la primera, 3 a la segona i 1 a la tercera.' },
-  excusa: { name: 'L\'excusa', emoji: '🤥', when: 'Sobretaula', n: 2, how: 'Un equip fa de jurat i els altres escriuen la seva excusa. Hi pot escriure tothom, però de cada equip només compta la primera que s\'envia. El jurat les llegeix sense saber de qui són i cadascú vota. L\'equip més votat s\'endú 3 punts. Tots els equips fan de jurat les mateixes vegades.' },
+  majoria: { name: 'Qui de nosaltres?', emoji: '🫵', when: 'Aperitiu', n: 10, how: 'Surt una pregunta i cadascú vota una persona des del mòbil. Puntues si votes com la majoria, no si tens raó, i compta quina part de l\'equip ho ha fet.' },
+  bomba: { name: 'Paraula bomba', emoji: '💣', when: 'Després de sopar', n: 2, how: 'Una persona de l\'equip endevina durant 60 segons. Els companys li fan endevinar paraules sense dir les prohibides: un cada paraula, per torns, i només la veu qui parla. Els rivals ho veuen tot i tenen el botó de BOMBA. Cada encert suma i cada bomba resta.' },
+  duels: { name: 'Duels en directe', emoji: '⚔️', when: 'Entre jocs', n: 5, how: 'Cada equip envia un campió. Cinc proves ràpides: primer en surt només el títol, decidiu qui hi va i llavors s\'explica. Tothom ho segueix en directe a la pantalla. Puntuen els tres primers, i qui guanya s\'endú més punts.' },
+  reves: { name: 'Al revés', emoji: '🔄', when: 'Plat fort', n: 3, how: 'L\'app dona una frase secreta d\'un tema: frases fetes, pel·lícules, amics 2026… Algú la grava d\'amagat, l\'app la fa sonar al revés i el rival l\'ha d\'imitar davant de tothom. L\'app torna a girar la gravació i el seu equip ha d\'escriure quina frase era. Té tres intents, i com abans l\'encerti, més punts.' },
+  excusa: { name: 'L\'excusa', emoji: '🤥', when: 'Sobretaula', n: 2, how: 'Un equip fa de jurat i els altres escriuen la seva excusa. Hi pot escriure tothom, però de cada equip només compta la primera que s\'envia. El jurat les llegeix sense saber de qui són i cadascú vota. L\'equip més votat s\'endú els punts. Tots els equips fan de jurat les mateixes vegades.' },
   impostor: { name: 'L\'impostor', emoji: '🕵️', when: 'Fora de concurs', fora: true, n: 1, how: 'Tothom rep la mateixa paraula menys l\'impostor. Per torns, dieu una paraula que hi tingui relació. Després, voteu qui dissimula.' },
   cancons: { name: 'Quina cançó és?', emoji: '🎵', when: 'Plat fort', n: 10, how: 'Sona un tros de cançó. Escriu el títol o el grup al mòbil i tria-la dels suggeriments. Al cap de 10 segons, a qui encara no hagi respost li surten sis opcions. Com abans encertes, més punts. Només un intent.' },
-  pixels: { name: 'Pixelats', emoji: '🟪', when: 'Plat fort', n: 10, how: 'Una foto pixelada que es va veient més clara. El primer que l\'encerta s\'endú els punts per al seu equip: 5 si és de seguida, 1 al final. Si falles, l\'equip perd 2 punts i queda bloquejat fins que un altre equip ho provi. Compte: hi ha trampes, gent que avui no hi és.' },
-  whats: { name: 'Qui ho ha escrit?', emoji: '💬', when: 'Sobretaula', n: 10, how: 'Surt un missatge real del grup de WhatsApp. Qui el va escriure? Respon tothom i se sumen els punts de tot l\'equip. Com abans encertes, més punts. Només un intent.' },
-  mida: { name: 'Qui la té més gran?', emoji: '📏', when: 'Entre jocs', n: 3, how: 'Un campió per equip. Surten dos objectes: el blau ja és a escala i cal posar el groc a la mida que toca. Tothom ho veu en directe. Guanya qui s\'hi acosta més.' },
-  milio: { name: 'Qui vol ser milionari?', emoji: '🤑', when: 'Plat fort', n: 10, how: 'Un concursant per equip i deu preguntes, cada cop més difícils. Tres comodins: 50 %, el públic (vota el teu equip) i la trucada (tries un company). Si falles, caus fins a l\'últim nivell segur: el 3 o el 6. També et pots plantar.' },
-  aposta: { name: 'L\'aposta final', emoji: '🎰', when: 'Per acabar', n: 1, how: 'Surt la temàtica. Cada equip aposta entre el 25 % i el 75 % dels seus punts. Després surt la pregunta: si l\'encerteu, els sumeu; si no, els perdeu.' },
+  pixels: { name: 'Pixelats', emoji: '🟪', when: 'Plat fort', n: 10, how: 'Una foto pixelada que es va veient més clara. El primer que l\'encerta s\'endú els punts per al seu equip, més com més aviat. Si falles, l\'equip perd punts i queda bloquejat fins que un altre equip ho provi. Compte: hi ha trampes, gent que avui no hi és.' },
+  whats: { name: 'Qui ho ha escrit?', emoji: '💬', when: 'Sobretaula', n: 10, how: 'Surt un missatge real del grup de WhatsApp. Qui el va escriure? Respon tothom i compta la mitjana de l\'equip. Com abans encertes, més punts. Només un intent.' },
+  mida: { name: 'Qui la té més gran?', emoji: '📏', when: 'Entre jocs', n: 10, how: 'Un campió per equip. Surten dos objectes: el blau ja és a escala i cal posar el groc a la mida que toca. Tothom ho veu en directe. Guanya qui s\'hi acosta més.' },
+  milio: { name: 'Qui vol ser milionari?', emoji: '🤑', when: 'Plat fort', n: 15, how: 'Quinze preguntes, cada cop més difícils, i hi juga tothom des del mòbil. Com més gent de l\'equip l\'encerta, més punts, i les últimes en valen més. Cadascú té tres comodins: 50 %, públic (veus què vota la resta, amb 2 minuts extres) i trucada (el temps s\'atura per a tu i pots buscar-ho a internet).' },
+  aposta: { name: 'L\'aposta final', emoji: '🎰', when: 'Per acabar', n: 10, how: 'Deu preguntes. Els vostres punts es reparteixen en deu bosses, una per pregunta. Primer surt la temàtica i cada equip aposta entre el 25 % i el 75 % de la bossa. Després surt la pregunta: si l\'encerteu, ho sumeu; si no, ho perdeu.' },
   porra: { name: 'La porra del 2027', emoji: '🔮', when: 'Abans de les campanades', n: 1, how: 'Cadascú fa les seves prediccions per al 2027: qui es casarà, qui tindrà un fill… Es pot triar més d\'una persona. Quan hi siguin totes, es miren els resultats i es guarden per comprovar-los d\'aquí un any. No puntua.' },
 };
 export const ORDER: GameId[] = ['majoria', 'cancons', 'bomba', 'duels', 'mida', 'milio', 'pixels', 'reves', 'whats', 'excusa', 'aposta', 'porra', 'impostor'];
@@ -41,23 +41,47 @@ const MIDA_DEF = { id: 'mida', name: 'Qui la té més gran?', emoji: '📏', how
 export const duelDef = (id: string) => DUELS.find((x) => x.id === id) ?? MIDA_DEF;
 /** One champion per team, all at once, live on the screen. */
 export const isDuel = (k: GameId) => k === 'duels' || k === 'mida';
-export const SAFE = [3, 6];
-export const milFloor = (n: number) => Math.max(0, ...SAFE.filter((x) => x <= n));
-export const BET = { min: 25, max: 75, step: 5, /** a team with nothing can still bet as if it had this */ floor: 5 };
-export const stake = (pts: number, pct: number) => Math.max(1, Math.round((Math.max(BET.floor, pts) * pct) / 100));
+/** Milionari: extra seconds for whoever makes the call, or asks the audience (so that the others have time to answer) */
+export const CALL_S = 60, PUB_S = 120;
+/** Milionari: most points of a question for a team, five of each */
+export const MIL_PTS = [2, 3, 5];
+export const milTier = (r: number) => Math.min(2, Math.floor(r / 5));
+export const BET = { min: 25, max: 75, step: 5, /** a team with nothing can still bet as if it had this */ floor: 100 };
+/** L'aposta: the points of a team are split in as many bags as questions, and each bet is a part of one bag. So the bet can turn the night around, but not on a single question. */
+export const bagOf = (pts: number, n: number) => Math.max(BET.floor, pts) / n;
+export const stake = (bag: number, pct: number) => Math.max(5, r5((bag * pct) / 100));
 export const LEAD = 5000; // countdown before a duel
-/** Pixelats: points lost with each wrong guess. */
-export const MISS = 2, JUDGE_PTS = 3;
+/** Pixelats: part of a round lost with each wrong guess. */
+export const MISS = 0.2;
 export const PASSES = 2; // Paraula bomba, per turn
 /** Six options, one try, more points the sooner. */
 export const isQuiz = (k: GameId) => k === 'cancons' || k === 'pixels' || k === 'whats';
-export const QUIZ_S = 30, LEVEL_S = 5, /** Pixelats: seconds of each step */ PIX_S = 3.5, /** songs: time to type before points go down */ TYPE_S = 5, /** songs: seconds before six options come up on the phones */ OPTS_S = 10, /** messages: slower, there is something to read and everybody has to have time */ READ_S = 8, WHATS_S = 60;
+export const QUIZ_S = 30, LEVEL_S = 5, /** Pixelats: seconds until a point less */ PIX_S = 4.5, /** songs: time to type before points go down */ TYPE_S = 5, /** songs: seconds before six options come up on the phones */ OPTS_S = 10, /** messages: slower, there is something to read and everybody has to have time */ READ_S = 8, WHATS_S = 60;
+/** Pixelats: squares along the long side and how long each step lasts. Quick while nobody can tell, and many fine steps just before it is clear. */
+export const PIX: [number, number][] = [[10, 1.2], [13, 1.2], [17, 1.3], [22, 1.5], [28, 1.8], [35, 2], [43, 2], [53, 2], [65, 2], [80, 2], [100, 2], [130, 2], [0, 1e9]];
+export const pixLevel = (ms: number) => { let t = 0; return PIX.findIndex(([, s]) => (t += s * 1000) > ms); };
 export const quizPts = (ms: number, k?: GameId) => Math.max(1, 5 - Math.floor(Math.max(0, k === 'cancons' ? ms - TYPE_S * 1000 : ms) / ((k === 'pixels' ? PIX_S : k === 'whats' ? READ_S : LEVEL_S) * 1000)));
+/** Every test is worth about the same: a team that did everything right would get around TOTAL, however many rounds or people. */
+export const TOTAL = 1000;
+const r5 = (x: number) => Math.round(x / 5) * 5;
+/** T = teams playing, n = rounds in all */
+export function unit(k: GameId, n: number, T: number): number {
+  switch (k) {
+    case 'bomba': return TOTAL / (n / T) / 10; // each word; ten in a turn would be a perfect one
+    case 'reves': return TOTAL / (n / T);
+    case 'excusa': return TOTAL / ((n * (T - 1)) / T); // the rounds in which a team writes
+    case 'pixels': return (2 * TOTAL) / n; // only one team scores in each
+    case 'milio': return TOTAL / 50; // times MIL_PTS: 5 × (2 + 3 + 5)
+    default: return TOTAL / n;
+  }
+}
+/** Points of a round, or of a part of it. */
+export const val = (g: { u: number }, part = 1) => r5(g.u * part);
 /** Al revés: points for guessing at the first, second or third try */
-export const GUESS = [5, 3, 1];
+export const GUESS = [0.9, 0.6, 0.3];
 export const songLab = (l: string) => l.split('|').slice(1).join(' · ');
 export const songList = () => lines(SONGS_IT).map(songLab);
-const DUEL_PTS = [5, 3, 1, 0];
+const DUEL_PTS = [1, 0.6, 0.2, 0];
 export const BOMB_MS = 60000;
 
 const J = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -87,13 +111,13 @@ function draw(h: H, bank: string, items: string[], n: number, r: Rnd, own = ''):
   }
   h.used[bank] = used; return out;
 }
-/** Teams have different sizes: what counts is the share of the team that got it right. */
+/** Teams have different sizes: what counts is the share of the team that got it right. max = part of the round's value. */
 function share(s: S, g: Game, hits: Pid[], voters: Pid[], max: number) {
   s.teams.forEach((_, t) => {
     const v = voters.filter((id) => P(s, id)?.team === t);
-    if (v.length) g.gain[t] += Math.round((max * v.filter((id) => hits.includes(id)).length) / v.length);
+    if (v.length) g.gain[t] += val(g, (max * v.filter((id) => hits.includes(id)).length) / v.length);
   });
-  for (const id of hits) bonus(s, id, 1);
+  for (const id of hits) bonus(s, id, val(g, max));
 }
 const bonus = (s: S, id: Pid, n: number) => { if (s.g && GAMES[s.g.k].fora) return; const p = P(s, id); if (p) p.pts += n; };
 const tally = (ans: Record<Pid, any>) => { const c: Record<string, number> = {}; for (const v of Object.values(ans)) if (v != null) c[v] = (c[v] ?? 0) + 1; return c; };
@@ -127,16 +151,14 @@ function begin(f: Full, now: number, r: Rnd) {
       d.card = null; d.i = 0; d.hits = []; return step(g, 'ready', now);
     }
     case 'milio': {
-      if (!d.t) { d.t = s.teams.map(() => null); d.champs = s.teams.map(() => null); return step(g, 'pick', now); }
-      const tier = g.r < 3 ? 0 : g.r < 7 ? 1 : 2, [t, ...o] = draw(h, 'mil' + tier, MIL[tier], 1, r)[0].split('|');
-      d.q = t; d.o = shuffle(o, r); d.ok = d.o.indexOf(o[0]); d.say = {};
-      for (const x of d.t) if (x) { x.hide = null; x.pub = null; x.tel = null; x.last = null; }
+      const [t, ...o] = draw(h, 'mil' + milTier(g.r), MIL[milTier(g.r)], 1, r)[0].split('|');
+      d.q = t; d.o = shuffle(o, r); d.ok = d.o.indexOf(o[0]); d.hits ??= {}; d.used ??= {}; d.hide = {}; d.pub = {}; d.tel = {}; d.ext = false; d.votes = {};
       return step(g, 'q', now, 40);
     }
     case 'aposta': {
-      const [th, t, ...o] = draw(h, 'bet', BETS, 1, r)[0].split('|');
+      d.bag ??= s.teams.map((t) => bagOf(t.pts, g.n)); const [th, t, ...o] = draw(h, 'bet', BETS, 1, r)[0].split('|');
       d.th = th; d.q = t; d.o = shuffle(o, r); d.ok = d.o.indexOf(o[0]); d.bet = s.teams.map(() => 50); d.lock = s.teams.map(() => false); d.pick = s.teams.map(() => null);
-      return step(g, 'bet', now, 90);
+      return step(g, 'bet', now, 60);
     }
     case 'mida': case 'duels': if (g.k === 'mida') { d.game = 'mida'; d.pair = draw(h, 'mida', PAIRS, 1, r)[0]; } else d.game = DUELS[g.r % DUELS.length].id;
       // in the duels, whoever went last stays unless somebody takes over
@@ -144,7 +166,7 @@ function begin(f: Full, now: number, r: Rnd) {
     case 'reves': {
       // every turn another team; each time round, everybody gets the same theme. The one about the group always comes up early.
       const ts = teamsIn(s), T = ts.length, c = Math.floor(g.r / T), i = g.r % T, a = (i + 1 + (c % (T - 1))) % T, am = lines(h.own.frases ?? '');
-      if (!d.temes) { const o = shuffle(FRASES.map((x) => x.id), r); if (am.length) o.splice(1, 0, 'amics'); d.temes = o; }
+      if (!d.temes) { const o = shuffle(FRASES.map((x) => x.id), r); /* three rounds: sayings, films and the group */ const o3 = ['dites', 'pelis']; d.temes = [...shuffle(am.length ? [...o3, 'amics'] : o3, r), ...o.filter((x) => !o3.includes(x))]; }
       const id = d.temes[c % d.temes.length], F = FRASES.find((x) => x.id === id), [txt, ...alt] = draw(h, 'fr-' + id, F ? F.l : am, 1, r)[0].split('|');
       d.tema = F ? { name: F.name, emoji: F.emoji } : { name: 'Amics 2026', emoji: '🫂' }; d.txt = txt; d.alt = alt; d.team = ts[i]; d.from = ts[a]; d.reader = rotate(s, g, d.from, 1, 'r' + d.from, r)[0]; d.who = rotate(s, g, d.team, 1, 'w' + d.team, r)[0]; d.a = d.b = null; d.rp = 0; d.tries = [];
       return step(g, 'rec', now, 120);
@@ -165,10 +187,8 @@ function begin(f: Full, now: number, r: Rnd) {
       d.id = it.split('|')[0]; d.right = songLab(it); d.co = shuffle([d.right, ...shuffle(songList().filter((x) => x !== d.right), r).slice(0, 5)], r); break;
     }
     case 'pixels': {
-      const here = s.players.filter((p) => p.fv && h.faces?.[p.id]).map((p) => 'p' + p.id), pics = (h.pics ?? []).map((x) => 'x' + x.id);
-      // half people, half pictures, as long as there are both
-      const left = (l: string[]) => l.filter((x) => !(h.used.px ?? []).includes(x)), a = left(here), b = left(pics);
-      const it = draw(h, 'px', a.length && b.length ? (r() < 0.5 ? a : b) : a.length || b.length ? [...a, ...b] : [...here, ...pics], 1, r)[0];
+      // the pictures; the players' own faces only if there are none
+      const pics = (h.pics ?? []).map((x) => 'x' + x.id), it = draw(h, 'px', pics.length ? pics : s.players.filter((p) => p.fv && h.faces?.[p.id]).map((p) => 'p' + p.id), 1, r)[0];
       d.id = it; d.face = it[0] === 'p'; // a player's own face, or a picture
       // a picture of somebody in the room («Anna 2.jpg») plays like their face: same decoys, and they don't count
       const pic = h.pics?.find((x) => 'x' + x.id === it), pn = d.face ? '' : pic!.n.replace(/\s*\(?\d+\)?$/, ''), names = [...new Set([...s.players.map((p) => p.name), ...(s.guests ?? [])])], ours = names.find((n) => norm(n) === norm(pn));
@@ -189,7 +209,7 @@ function begin(f: Full, now: number, r: Rnd) {
 }
 /** «Name: message» */
 export const whatsList = (t: string) => lines(t).map((l) => /^([^:]{1,20}):\s*(.+)$/.exec(l)).filter((m): m is RegExpExecArray => !!m).map((m) => ({ n: m[1].trim(), t: m[2].slice(0, 280) }));
-export const counts = (f: Full) => ({ whats: whatsList(f.h.own.whats ?? '').length, pixels: f.s.players.filter((p) => p.fv && f.h.faces?.[p.id]).length + (f.h.pics?.length ?? 0), porra: !!f.h.porra?.by.length && f.h.porra.q.length === PORRA.length });
+export const counts = (f: Full) => ({ whats: whatsList(f.h.own.whats ?? '').length, pixels: f.h.pics?.length || f.s.players.filter((p) => p.fv && f.h.faces?.[p.id]).length, porra: !!f.h.porra?.by.length && f.h.porra.q.length === PORRA.length });
 const card = (f: Full, r: Rnd) => { const d = f.s.g!.d; d.card = cardOf(draw(f.h, 'w', lines(WORDS), 1, r, f.h.own.words)[0]);
   // every word, another teammate speaks; whoever has lost the connection is skipped
   const on = live(f.s).map((p) => p.id), l: Pid[] = d.line; for (let k = 0; k < l.length; k++) { d.who = l[d.n % l.length]; d.n++; if (on.includes(d.who)) break; }
@@ -199,7 +219,7 @@ const card = (f: Full, r: Rnd) => { const d = f.s.g!.d; d.card = cardOf(draw(f.h
 function verdict(s: S, g: Game) {
   const d = g.d, c = tally(g.ans), top = Math.max(0, ...Object.values(c)); d.votes = { ...g.ans };
   d.win = d.texts.length === 1 ? [0] : top ? Object.keys(c).filter((k) => c[k] === top).map(Number) : [];
-  for (const i of d.win) { const x = d.texts[i]; g.gain[P(s, x.pid)?.team ?? 0] += JUDGE_PTS; bonus(s, x.pid, JUDGE_PTS); }
+  for (const i of d.win) { const x = d.texts[i]; g.gain[P(s, x.pid)?.team ?? 0] += val(g); bonus(s, x.pid, val(g)); }
 }
 function toVote(f: Full, now: number, r: Rnd) {
   const { s } = f, g = s.g!, d = g.d;
@@ -212,48 +232,41 @@ function toVote(f: Full, now: number, r: Rnd) {
 /** «Següent»: ends the current step. Also what the timers call. */
 export function next(f: Full, now: number, r: Rnd) {
   const { s, h } = f, g = s.g; if (!g) return; const d = g.d;
-  const more = () => { if (g.r + 1 < g.n && !(g.k === 'milio' && d.end)) { g.r++; begin(f, now, r); } else finish(f); };
+  const more = () => { if (g.r + 1 < g.n) { g.r++; begin(f, now, r); } else finish(f, r); };
   if (g.k === 'pixels' && g.st === 'q') {
-    for (const x of d.tries) { g.gain[P(s, x.pid)?.team ?? 0] -= MISS; bonus(s, x.pid, -MISS); }
+    for (const x of d.tries) { g.gain[P(s, x.pid)?.team ?? 0] -= val(g, MISS); bonus(s, x.pid, -val(g, MISS)); }
     if (d.win) { g.gain[P(s, d.win.pid)?.team ?? 0] += d.win.p; bonus(s, d.win.pid, d.win.p); }
     bank(s, g); return step(g, 'r', now);
   }
   if (isQuiz(g.k) && g.st === 'q') {
-    // songs: the average of the team, so a big one has no advantage. Messages: everybody's points add up (Arnau's choice).
+    // the average of the team, so the number of people doesn't matter
     const in_ = [...new Set([...live(s).map((p) => p.id), ...Object.keys(g.ans)])].filter((id) => id !== d.me), got = (id: Pid) => (g.ans[id]?.v === d.right ? g.ans[id].p : 0);
-    s.teams.forEach((_, t) => { const v = in_.filter((id) => P(s, id)?.team === t); if (v.length) g.gain[t] = Math.round(v.reduce((a, id) => a + got(id), 0) / (g.k === 'whats' ? 1 : v.length)); });
+    s.teams.forEach((_, t) => { const v = in_.filter((id) => P(s, id)?.team === t); if (v.length) g.gain[t] = r5(v.reduce((a, id) => a + got(id), 0) / v.length); });
     for (const id of in_) bonus(s, id, got(id));
     bank(s, g); return step(g, 'r', now);
   }
-  if (g.k === 'porra' && g.st === 'r' && d.by.length && d.i < PORRA.length - 1) { d.i++; g.x++; return; } // results, one question at a time
+  if (g.k === 'porra' && g.st === 'r' && !d.later && d.by.length && d.i < PORRA.length - 1) { d.i++; g.x++; return; } // results, one question at a time
   if (g.st === 'r') return more();
   switch (g.k + '/' + g.st) {
     case 'majoria/q': {
       const c = tally(g.ans), top = Math.max(0, ...Object.values(c));
       d.votes = c; d.top = top >= 2 ? Object.keys(c).filter((k) => c[k] === top) : [];
-      share(s, g, Object.keys(g.ans).filter((id) => d.top.includes(g.ans[id])), Object.keys(g.ans), 3); bank(s, g); return step(g, 'r', now);
+      share(s, g, Object.keys(g.ans).filter((id) => d.top.includes(g.ans[id])), Object.keys(g.ans), 1); bank(s, g); return step(g, 'r', now);
     }
     case 'bomba/ready': d.line = shuffle(live(s).filter((p) => p.team === d.team && p.id !== d.guess), r).map((p) => p.id); if (!d.line.length) d.line = [d.guess]; d.n = 0; card(f, r); return step(g, 'play', now, BOMB_MS / 1000);
     case 'bomba/play': {
       const n = d.hits.reduce((a: number, x: any) => a + (x.v === 'ok' ? 1 : x.v === 'bomb' ? -1 : 0), 0);
-      g.gain[d.team] = n; bonus(s, d.guess, Math.max(0, n)); for (const x of d.hits) if (x.v === 'ok') bonus(s, x.who, 1); d.card = null; bank(s, g); return step(g, 'r', now);
-    }
-    case 'milio/pick': {
-      for (const t of teamsIn(s)) { d.champs[t] ??= rotate(s, g, t, 1, 't' + t, r)[0]; d.t[t] = { who: d.champs[t], st: 'in', lvl: 0, used: [] }; }
-      return begin(f, now, r);
+      g.gain[d.team] = n * val(g); bonus(s, d.guess, Math.max(0, n) * val(g)); for (const x of d.hits) if (x.v === 'ok') bonus(s, x.who, val(g)); d.card = null; bank(s, g); return step(g, 'r', now);
     }
     case 'milio/q': {
-      for (const x of d.t) if (x?.st === 'in') {
-        const v = g.ans[x.who]; x.last = v ?? null;
-        if (v === d.ok) x.lvl = g.r + 1; else if (v === -1) x.st = 'left'; else { x.st = 'out'; x.lvl = milFloor(g.r); }
-      }
-      d.end = g.r + 1 >= g.n || !d.t.some((x: any) => x?.st === 'in');
-      if (d.end) { d.t.forEach((x: any, t: number) => { if (x) { g.gain[t] = x.lvl; bonus(s, x.who, x.lvl); } }); bank(s, g); }
-      return step(g, 'r', now);
+      // whoever is here and doesn't answer counts as wrong
+      const all = [...new Set([...live(s).map((p) => p.id), ...Object.keys(g.ans)])], hits = all.filter((id) => g.ans[id] === d.ok);
+      for (const id of hits) d.hits[id] = (d.hits[id] ?? 0) + 1;
+      d.votes = { ...g.ans }; share(s, g, hits, all, MIL_PTS[milTier(g.r)]); bank(s, g); return step(g, 'r', now);
     }
-    case 'aposta/bet': d.won = null; return step(g, 'q', now, 45);
+    case 'aposta/bet': d.won = null; return step(g, 'q', now, 35);
     case 'aposta/q': {
-      d.won = s.teams.map((t, i) => (teamsIn(s).includes(i) ? (d.pick[i] === d.ok ? stake(t.pts, d.bet[i]) : -Math.min(Math.max(0, t.pts), stake(t.pts, d.bet[i]))) : 0)) /* nobody goes below zero */; g.gain = [...d.won]; bank(s, g); return step(g, 'r', now);
+      d.won = s.teams.map((t, i) => (teamsIn(s).includes(i) ? (d.pick[i] === d.ok ? stake(d.bag[i], d.bet[i]) : -Math.min(Math.max(0, t.pts), stake(d.bag[i], d.bet[i]))) : 0)) /* nobody goes below zero */; g.gain = [...d.won]; bank(s, g); return step(g, 'r', now);
     }
     case 'mida/pick': case 'duels/pick': case 'duels/how': {
       const ts = teamsIn(s); for (const t of ts) d.champs[t] ??= rotate(s, g, t, 1, 't' + t, r)[0];
@@ -263,14 +276,14 @@ export function next(f: Full, now: number, r: Rnd) {
     case 'mida/play': case 'duels/play': {
       const ids = (d.champs as (Pid | null)[]).filter((x): x is Pid => !!x);
       const sc = (id: Pid) => d.res[id]?.score ?? -1e9;
-      for (const id of ids) if (d.res[id]) { const k = ids.filter((o) => sc(o) > sc(id)).length; g.gain[P(s, id)!.team] = DUEL_PTS[k]; bonus(s, id, DUEL_PTS[k]); }
+      for (const id of ids) if (d.res[id]) { const k = ids.filter((o) => sc(o) > sc(id)).length; const v = val(g, DUEL_PTS[k]); g.gain[P(s, id)!.team] = v; bonus(s, id, v); }
       bank(s, g); return step(g, 'r', now);
     }
     // nobody recorded: next turn
     case 'reves/rec': if (!g.ans[d.reader]) return more(); d.a = [g.x, d.reader]; g.ans = {}; return step(g, 'try', now, 120);
     case 'reves/try': if (!g.ans[d.who]) return more(); d.b = [g.x, d.who]; g.ans = {}; return step(g, 'play', now, 90);
     case 'reves/play': {
-      const i = d.tries.findIndex((x: any) => x.ok), n = i < 0 ? 0 : GUESS[i];
+      const i = d.tries.findIndex((x: any) => x.ok), n = i < 0 ? 0 : val(g, GUESS[i]);
       g.gain[d.team] = n; bonus(s, d.who, n); bank(s, g); return step(g, 'r', now);
     }
     case 'excusa/write': return toVote(f, now, r);
@@ -282,7 +295,7 @@ export function next(f: Full, now: number, r: Rnd) {
       const cut = c[rank[k - 1]] ?? c[rank[rank.length - 1]] ?? 0;
       d.votes = c; d.caught = d.imp.filter((id: Pid) => (c[id] ?? 0) >= Math.max(2, cut));
       const voters = Object.keys(g.ans).filter((id) => !d.imp.includes(id));
-      share(s, g, voters.filter((id) => d.imp.includes(g.ans[id])), voters, 3);
+      share(s, g, voters.filter((id) => d.imp.includes(g.ans[id])), voters, 1);
       for (const id of d.imp) if (!d.caught.includes(id)) { g.gain[P(s, id)!.team] += 4; bonus(s, id, 4); }
       g.ans = {};
       if (d.caught.length) return step(g, 'guess', now, 30);
@@ -294,26 +307,60 @@ export function next(f: Full, now: number, r: Rnd) {
     case 'porra/write': {
       const cl = (x: any) => (Array.isArray(x) ? [...new Set(x.map((y) => String(y).trim().slice(0, 20)).filter(Boolean))].slice(0, 30) : String(x ?? '').trim().slice(0, 200));
       const by = Object.keys(g.ans).filter((id) => Array.isArray(g.ans[id])).map((id) => ({ name: P(s, id)?.name ?? '?', a: g.ans[id].map(cl) }));
-      h.porra = { at: now, code: s.code, q: PORRA.map((x) => x.q), by }; d.by = by; d.i = 0; g.ans = {}; return step(g, 'r', now);
+      h.porra = { at: now, code: s.code, q: PORRA.map((x) => x.q), by }; d.by = by; d.i = 0; d.later = !!g.show; /* in the contest the results wait until the end */ g.ans = {}; return step(g, 'r', now);
     }
   }
 }
-function finish(f: Full) { f.s.g = null; f.s.phase = 'menu'; }
+/** End of a game. In the contest its winner chooses the next one. */
+function finish(f: Full, r: Rnd, done = true) {
+  const { s } = f, g = s.g!; s.g = null; s.phase = 'menu';
+  if (g.d.look) { s.phase = g.d.look; return; }
+  if (!g.show || !s.show || !done) return;
+  const pts = s.log[s.log.length - 1]?.pts ?? []; s.show.done.push({ k: g.k, win: g.k === 'porra' ? null : winner(s, pts, r), pts: [...pts] }); plan(f, r);
+}
+function winner(s: S, pts: number[], r: Rnd): number | null {
+  const ts = teamsIn(s), top = Math.max(...ts.map((t) => pts[t] ?? 0)), w = shuffle(ts.filter((t) => (pts[t] ?? 0) === top), r);
+  return w.sort((a, b) => s.teams[a].pts - s.teams[b].pts)[0] ?? null; // a tie: the one that is further behind
+}
+/** The tests of the contest between the first one and the final bet. */
+export const TESTS: GameId[] = ['majoria', 'cancons', 'bomba', 'duels', 'mida', 'milio', 'pixels', 'reves', 'whats', 'excusa'];
+export const SHOW: GameId[] = ['porra', ...TESTS, 'aposta'];
+export function playable(f: Full, k: GameId) {
+  const { s } = f; return !!GAMES[k] && phones(s).length >= 2 && (k === 'porra' || teamsIn(s).length >= (k === 'excusa' ? 3 : 2)) && (k !== 'whats' || counts(f).whats > 0) && (k !== 'pixels' || counts(f).pixels > 0);
+}
+/** What comes next: predictions, «Qui de nosaltres?», two at random for the winner to choose, and the bet when nothing is left. */
+function plan(f: Full, r: Rnd) {
+  const { s } = f, sh = s.show!, done = new Set(sh.done.map((x) => x.k)), left = TESTS.filter((k) => !done.has(k) && playable(f, k)), last = sh.done[sh.done.length - 1];
+  sh.by = null;
+  if (done.has('aposta')) sh.opts = []; else if (!done.has('porra')) sh.opts = ['porra']; else if (left.includes('majoria')) sh.opts = ['majoria'];
+  else if (left.length) sh.opts = shuffle(left, r).slice(0, 2); else sh.opts = ['aposta'];
+  if (sh.opts.length === 2) sh.by = last?.win ?? teamsIn(s).sort((a, b) => s.teams[a].pts - s.teams[b].pts)[0];
+  sh.sel = sh.opts.length === 1 ? sh.opts[0] : null;
+  if (!sh.opts.length) s.phase = 'final';
+}
+function launch(f: Full, k: GameId, rounds: number, now: number, r: Rnd, show: boolean) {
+  const { s } = f, n = k === 'milio' ? GAMES.milio.n : Math.max(1, Math.min(20, rounds || GAMES[k].n));
+  s.phase = 'game'; s.g = { k, r: 0, n: k === 'bomba' || k === 'reves' || k === 'excusa' ? n * teamsIn(s).length : n, st: '', x: Date.now() % 1e9, ans: {}, d: {}, gain: [], u: 0, ...(show ? { show } : {}) }; s.g.u = unit(k, s.g.n, Math.max(1, teamsIn(s).length));
+  s.log.push({ k, pts: s.teams.map(() => 0) }); begin(f, now, r);
+}
 
 /** L'excusa: who has already sent the answer of this team. The first one counts. */
 export const excuseOf = (s: S, t: number): Pid | undefined => Object.keys(s.g!.ans).find((id) => P(s, id)?.team === t);
+/** Milionari: who has extra time (the call or the audience) and hasn't answered yet. */
+export const callers = (s: S): Pid[] => (s.g?.k === 'milio' && s.g.st === 'q' ? [...new Set([...Object.keys(s.g.d.tel), ...Object.keys(s.g.d.pub)])].filter((id) => s.g!.ans[id] === undefined && P(s, id)) : []);
 /** Pids whose answer ends the step early. Empty = nobody, wait for «Següent». */
 export function waiting(s: S): Pid[] {
   const g = s.g; if (!g) return []; const d = g.d, on = live(s).map((p) => p.id);
   switch (g.k + '/' + g.st) {
     case 'majoria/q': case 'impostor/vote': case 'cancons/q': case 'whats/q': return on;
+    // whoever has made the call may be out of the app looking for the answer: wait for them all the same
+    case 'milio/q': return d.ext ? [...Object.keys(d.tel), ...Object.keys(d.pub)] : [...new Set([...on, ...callers(s)])];
     case 'reves/rec': return [d.reader];
     case 'reves/try': return [d.who];
     case 'excusa/write': return on.filter((id) => d.pair.includes(P(s, id)?.team) && !excuseOf(s, P(s, id)!.team));
     case 'excusa/vote': return on.filter((id) => P(s, id)?.team === d.jury);
     case 'impostor/guess': return d.caught.filter((id: Pid) => on.includes(id));
     case 'mida/play': case 'duels/play': return d.champs.filter(Boolean);
-    case 'milio/q': return d.t.filter((x: any) => x?.st === 'in').map((x: any) => x.who);
     default: return [];
   }
 }
@@ -327,7 +374,7 @@ function valid(s: S, id: Pid, v: any): boolean {
     case 'majoria/q': return !!P(s, v);
     case 'cancons/q': return !g.ans[id] && songList().includes(v);
     case 'pixels/q': case 'whats/q': return !g.ans[id] && d.co.includes(v);
-    case 'milio/q': { const x = d.t.find((y: any) => y?.who === id); return x?.st === 'in' && g.ans[id] === undefined && (v === -1 || (Number.isInteger(v) && v >= 0 && v < 4 && !x.hide?.includes(v))); }
+    case 'milio/q': return g.ans[id] === undefined && Number.isInteger(v) && v >= 0 && v < 4 && !d.hide[id]?.includes(v) && (!d.ext || !!d.tel[id] || !!d.pub[id]);
     case 'reves/rec': return id === d.reader;
     case 'reves/try': return id === d.who;
     case 'excusa/write': return typeof v === 'string' && !!v.trim() && d.pair.includes(P(s, id)?.team) && !excuseOf(s, P(s, id)!.team);
@@ -346,8 +393,8 @@ export type Act =
   | { t: 'ans'; x: number; v: any }
   | { t: 'bomb'; x: number; i: number; v: 'ok' | 'pass' | 'bomb' }
   | { t: 'champ'; x: number }
-  | { t: 'life'; x: number; k: 'ff' | 'pub' | 'tel'; to?: Pid }
-  | { t: 'help'; x: number; v: number }
+  | { t: 'life'; x: number; k: 'ff' | 'pub' | 'tel' }
+  | { t: 'choose'; k: GameId }
   | { t: 'bet'; x: number; v: number; lock?: boolean }
   | { t: 'tpick'; x: number; v: number }
   | { t: 'go'; x: number }
@@ -378,14 +425,15 @@ export function act(f0: Full, who: Pid | null, a: Act, now: number, r: Rnd = Mat
   const p = P(s, who); if (!p) return f0;
   if (a.t === 'face') { if (!/^data:image\/(webp|png|jpeg);base64,/.test(a.d) || a.d.length > 60000) return f0; (h.faces ??= {})[p.id] = a.d; p.fv = (p.fv ?? 0) + 1; return f; }
   if (a.t === 'team') { const n = String(a.name).trim().slice(0, 22), t = s.teams[p.team]; if (g || !n) return f0; t.name = n; t.named = true; if (a.emoji) t.emoji = String(a.emoji).slice(0, 8); return f; }
+  if (a.t === 'choose') { if (g || s.phase !== 'menu' || !s.show?.on || s.show.by !== p.team || !s.show.opts.includes(a.k)) return f0; s.show.sel = a.k; return f; }
   if (!g || a.x !== g.x) return f0;
   if (a.t === 'ans' && g.k === 'pixels') {
     // a race: the first right answer ends it; a wrong one blocks the whole team until another team tries
     const d = g.d; if (g.st !== 'q' || p.id === d.me || d.lock === p.team || !d.co.includes(a.v) || d.no.includes(a.v)) return f0;
-    if (!d.trap && a.v === d.right) { d.win = { pid: p.id, p: quizPts(now - d.t0, 'pixels') }; next(f, now, r); return f; }
+    if (!d.trap && a.v === d.right) { d.win = { pid: p.id, p: val(g, quizPts(now - d.t0, 'pixels') / 5) }; next(f, now, r); return f; }
     d.no.push(a.v); d.tries.push({ pid: p.id, v: a.v }); d.lock = p.team; if (d.no.length >= d.co.length) next(f, now, r); return f;
   }
-  if (a.t === 'ans') { if (!valid(s, p.id, a.v)) return f0; g.ans[p.id] = isQuiz(g.k) ? { v: a.v, p: quizPts(now - g.d.t0, g.k) } : a.v; }
+  if (a.t === 'ans') { if (!valid(s, p.id, a.v)) return f0; g.ans[p.id] = isQuiz(g.k) ? { v: a.v, p: val(g, quizPts(now - g.d.t0, g.k) / 5) } : a.v; }
   else if (a.t === 'bomb') {
     if (g.k !== 'bomba' || g.st !== 'play' || a.i !== g.d.i) return f0;
     if ((a.v === 'bomb') === (p.team === g.d.team)) return f0; // only rivals press BOMBA…
@@ -402,14 +450,9 @@ export function act(f0: Full, who: Pid | null, a: Act, now: number, r: Rnd = Mat
     if (g.k !== 'reves' || !(g.st === 'try' ? g.d.who === p.id : g.st === 'play' && g.d.team === p.team)) return f0; g.d.rp++; return f;
   } else if (a.t === 'go') { if (g.k !== 'bomba' || g.st !== 'ready' || g.d.team !== p.team) return f0; next(f, now, r); return f; }
   else if (a.t === 'life') {
-    const x = g.k === 'milio' && g.st === 'q' ? g.d.t.find((y: any) => y?.who === p.id && y.st === 'in') : null; if (!x || x.used.includes(a.k) || g.ans[p.id] !== undefined) return f0;
-    if (a.k === 'ff') { const bad = shuffle([0, 1, 2, 3].filter((i) => i !== g.d.ok), r); x.hide = bad.slice(0, 2); }
-    else if (a.k === 'pub') x.pub = {};
-    else { const to = P(s, a.to); if (!to?.phone || to.team !== p.team || to.id === p.id) return f0; x.tel = { to: to.id, v: null }; }
-    x.used.push(a.k); g.end = Math.max(g.end!, now + 25000); return f;
-  } else if (a.t === 'help') {
-    const x = g.k === 'milio' && g.st === 'q' ? g.d.t[p.team] : null; if (!x || x.who === p.id || !(a.v >= 0 && a.v < 4)) return f0;
-    if (x.tel?.to === p.id) x.tel.v = a.v; if (x.pub) x.pub[p.id] = a.v; if (x.tel?.to !== p.id && !x.pub) return f0; return f;
+    if (g.k !== 'milio' || g.st !== 'q' || g.ans[p.id] !== undefined || !['ff', 'pub', 'tel'].includes(a.k) || g.d.ext) return f0; const u = (g.d.used[p.id] ??= []); if (u.includes(a.k)) return f0;
+    if (a.k === 'ff') g.d.hide[p.id] = shuffle([0, 1, 2, 3].filter((i) => i !== g.d.ok), r).slice(0, 2); else if (a.k === 'pub') g.d.pub[p.id] = true; else g.d.tel[p.id] = true;
+    u.push(a.k); return f;
   } else if (a.t === 'bet') {
     if (g.k !== 'aposta' || g.st !== 'bet') return f0; const v = Math.round(Number(a.v)); if (!(v >= BET.min && v <= BET.max)) return f0;
     g.d.bet[p.team] = v; g.d.lock[p.team] = !!a.lock; if (teamsIn(s).every((t) => g.d.lock[t])) next(f, now, r); return f;
@@ -417,7 +460,7 @@ export function act(f0: Full, who: Pid | null, a: Act, now: number, r: Rnd = Mat
     // one answer per team: anybody can change it until time is up
     if (g.k !== 'aposta' || g.st !== 'q' || !(a.v >= 0 && a.v < 4)) return f0; g.d.pick[p.team] = a.v; return f;
   } else if (a.t === 'champ' && g.k === 'bomba') { if (g.st !== 'ready' || p.team !== g.d.team) return f0; g.d.guess = p.id; return f;
-  } else if (a.t === 'champ') { if ((!isDuel(g.k) && g.k !== 'milio') || g.st !== 'pick') return f0; g.d.champs[p.team] = p.id; return f; }
+  } else if (a.t === 'champ') { if (!isDuel(g.k) || g.st !== 'pick') return f0; g.d.champs[p.team] = p.id; return f; }
   else if (a.t === 'duel') { if (!isDuel(g.k) || g.st !== 'play' || !g.d.champs.includes(p.id) || g.d.res[p.id] || !Number.isFinite(a.score)) return f0; g.d.res[p.id] = { score: a.score, txt: String(a.txt).slice(0, 40) }; }
   if (g.k === 'excusa' && g.st === 'write' ? g.d.pair.every((t: number) => excuseOf(s, t)) : allIn(s)) next(f, now, r);
   return f;
@@ -479,18 +522,26 @@ function ctl(f: Full, a: { c: string; a?: any; b?: any }, now: number, r: Rnd): 
     case 'next': if (!s.g || (a.a !== undefined && a.a !== s.g.x)) return false; next(f, now, r); return true;
     case 'time': if (!s.g?.end) return false; s.g.end += 30000; return true;
     case 'start': {
-      const k = a.a as GameId; if (!GAMES[k] || s.g || phones(s).length < 2 || (k !== 'porra' && teamsIn(s).length < (k === 'excusa' ? 3 : 2)) || (k === 'whats' && counts(f).whats < 1) || (k === 'pixels' && counts(f).pixels < 1)) return false;
-      const n = Math.max(1, Math.min(20, Number(a.b) || GAMES[k].n));
-      s.phase = 'game'; s.g = { k, r: 0, n: k === 'bomba' || k === 'reves' || k === 'excusa' ? n * teamsIn(s).length : n, st: '', x: Date.now() % 1e9, ans: {}, d: {}, gain: [] };
-      s.log.push({ k, pts: s.teams.map(() => 0) }); begin(f, now, r); return true;
+      const k = a.a as GameId; if (s.g || !playable(f, k)) return false; launch(f, k, Number(a.b), now, r, false); return true;
     }
     // look at the predictions again
-    case 'porra': if (s.g || !h.porra?.by.length || h.porra.q.length !== PORRA.length) return false; s.phase = 'game'; s.g = { k: 'porra', r: 0, n: 1, st: 'r', x: now % 1e9, ans: {}, d: { by: h.porra.by, i: 0 }, gain: [] }; return true;
+    case 'porra': if (s.g || s.phase === 'lobby' || !h.porra?.by.length || h.porra.q.length !== PORRA.length) return false; { const look = s.phase; s.phase = 'game'; s.g = { k: 'porra', r: 0, n: 1, st: 'r', x: now % 1e9, ans: {}, d: { by: h.porra.by, i: 0, look }, gain: [], u: 0 }; } return true;
     case 'back': if (s.g?.k !== 'porra' || s.g.st !== 'r' || !s.g.d.i) return false; s.g.d.i--; s.g.x++; return true;
-    case 'skip': if (!s.g) return false; if (s.g.r + 1 < s.g.n) { s.g.r++; begin(f, now, r); } else finish(f); return true;
-    case 'quit': if (!s.g) return false; finish(f); return true;
+    case 'skip': if (!s.g) return false; if (s.g.r + 1 < s.g.n) { s.g.r++; begin(f, now, r); } else finish(f, r); return true;
+    case 'quit': if (!s.g) return false; finish(f, r, false); return true;
     // the first time, every team chooses its name before the games
-    case 'menu': s.phase = s.phase === 'lobby' && teamsIn(s).some((t) => !s.teams[t].named) ? 'names' : 'menu'; s.mixed = true; s.g = null; return true;
+    case 'menu': case 'chill': case 'concurs': {
+      if (s.g) return false; if (a.c === 'chill' && s.show) s.show.on = false;
+      if (a.c === 'concurs') {
+        if (!s.show || a.a === 'nou') { s.show = { on: true, done: [], opts: [], by: null, sel: null }; for (const t of s.teams) t.pts = 0; for (const p of s.players) p.pts = 0; s.log = []; } // a contest starts from zero
+        s.show.on = true;
+      }
+      s.phase = s.phase === 'lobby' && teamsIn(s).some((t) => !s.teams[t].named) ? 'names' : 'menu'; s.mixed = true; if (a.c === 'concurs' && (!s.show!.done.length || s.show!.opts.length)) { const sel = s.show!.sel, was = s.show!.opts; if (!was.length || was.some((k) => !playable(f, k))) plan(f, r); else s.show!.sel = sel; } return true;
+    }
+    case 'choose': if (s.g || !s.show?.on || !s.show.opts.includes(a.a)) return false; s.show.sel = a.a; return true;
+    case 'go': if (s.g || !s.show?.on || !s.show.sel || !playable(f, s.show.sel)) return false; launch(f, s.show.sel, 0, now, r, true); return true;
+    case 'pass': { const sh = s.show; if (s.g || !sh?.on || !sh.opts.length) return false; for (const k of sh.sel ? [sh.sel] : [sh.opts[0]]) sh.done.push({ k, win: null, pts: [] }); plan(f, r); return true; }
+    case 'last': { const sh = s.show; if (s.g || !sh?.on || sh.done.some((x) => x.k === 'aposta')) return false; sh.opts = ['aposta']; sh.sel = 'aposta'; sh.by = null; return true; }
     case 'lobby': if (!tidy) return false; s.phase = 'lobby'; return true;
     case 'final': if (!tidy) return false; s.phase = 'final'; return true;
     case 'teams': { if (!tidy) return false; const n = Math.max(2, Math.min(4, Number(a.a))); s.teams = TEAMS.slice(0, n).map((t, i) => s.teams[i] ?? { ...t, pts: 0 }); mix(s, r); return true; }
@@ -518,6 +569,8 @@ export function tick(f0: Full, on: Pid[], now: number, r: Rnd = Math.random): Fu
   const s0 = f0.s, same = on.length === s0.on.length && on.every((x) => s0.on.includes(x)), late = !!s0.g?.end && now >= s0.g.end;
   if (same && !late) return f0;
   const f = J(f0); f.s.on = on;
+  // time is up, but not for whoever has made the call or asked the audience
+  if (late && callers(f.s).length && !f.s.g!.d.ext) { f.s.g!.d.ext = true; f.s.g!.end = now + (callers(f.s).some((id) => f.s.g!.d.pub[id]) ? PUB_S : CALL_S) * 1000; return f; }
   if (late || allIn(f.s)) next(f, now, r);
   return f;
 }

@@ -6,7 +6,7 @@ Qui serà el primer a adormir-se avui?
 Qui acabarà ballant sobre una cadira?
 Qui aguantarà fins que surti el sol?
 Qui perdrà el mòbil aquesta nit?
-Qui enviarà un missatge del qual es penedirà demà?
+Qui trobarem adormit al sofà amb les sabates posades?
 Qui trencarà un got abans d'acabar la nit?
 Qui es farà passar per sobri amb menys èxit?
 Qui deixarà el gimnàs abans del 15 de gener?

@@ -7,11 +7,14 @@ export interface Game {
   /** step inside the round; every game has its own */ st: string;
   /** changes at every step: answers sent for an older step are dropped */ x: number;
   /** host clock: when the step ends by itself */ end?: number;
-  ans: Record<Pid, any>; d: any;
+  ans: Record<Pid, any>; d: any; /** part of the contest */ show?: boolean; /** what a perfect round is worth to a team */ u: number;
   /** points of this round, per team */ gain: number[];
 }
 /** What every phone sees. */
+/** The contest: which tests are done, and which can come next. */
+export interface Show { on: boolean; done: { k: GameId; win: number | null; pts: number[] }[]; opts: GameId[]; /** team that chooses */ by: number | null; sel: GameId | null }
 export interface S {
+  show?: Show;
   code: string; players: Player[]; teams: Team[]; pres: Pid | null; phase: 'lobby' | 'names' | 'menu' | 'game' | 'final';
   g: Game | null; log: { k: GameId; pts: number[] }[]; /** connected phones */ on: Pid[]; /** names to pick when joining */ guests?: string[]; /** guests with a face → version of it */ gfv?: Record<string, number>; /** teams are made: they can choose their name */ mixed?: boolean; /** what there is to play with: messages, pictures */ cnt?: { whats: number; pixels: number; /** there are predictions to look at */ porra?: boolean };
 }

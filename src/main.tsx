@@ -5,6 +5,7 @@ import { Phone } from './Phone';
 import { unseal } from './porra';
 import type { Porra } from './types';
 import './styles.css';
+import './hub.css';
 
 const route = () => decodeURIComponent(location.hash.replace(/^#\/?/, ''));
 function App() {
@@ -16,7 +17,7 @@ function App() {
 }
 function Home() {
   const [c, set] = useState('');
-  return <main class="page narrow stack mid"><div class="logo">🍾</div><h1>Cap d'any,<br />però no tant</h1><Midnight />
+  return <main class="page narrow stack mid"><div class="logo">🍾</div><h1 class="title">Pessigàvers<br />de Cap d'Any</h1><Midnight />
     <form class="stack" onSubmit={(e) => { e.preventDefault(); if (c.length === 4) location.hash = '/' + c; }}><input class="codein" value={c} maxLength={4} autoCapitalize="characters" autoComplete="off" spellcheck={false} placeholder="CODI" aria-label="Codi de la sala" onInput={(e) => { const v = e.currentTarget.value.toUpperCase().replace(/[^A-Z]/g, ''); e.currentTarget.value = v; set(v); }} /><button class="btn main xl" disabled={c.length !== 4}>Entrar a la sala</button></form>
     <hr /><a class="btn" href="#/pantalla">📺 Fer de pantalla de tots</a><a class="btn ghost" href="#/porra">🔮 Obrir una porra guardada</a></main>;
 }
