@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { act, answered, unit, val, pixLevel, PIX, cardOf, GAMES, guestList, newFull, ORDER, P, porraRows, same, songList, suggest, tick, waiting, REF, TAPS } from './engine';
+import { act, answered, playable, unit, val, pixLevel, PIX, cardOf, GAMES, guestList, newFull, ORDER, P, porraRows, same, songList, suggest, tick, waiting, REF, TAPS } from './engine';
 import { lines, IMPOSTOR, PORRA } from './bank/altres';
 import { BETS, FRASES, MIL } from './bank/tancat';
 import { WORDS } from './bank/paraules';
@@ -258,4 +258,8 @@ it('milionari: the call stops the clock only for whoever makes it, even out of t
 it('milionari: the audience gives two more minutes', () => {
   const r = seeded(31); let f = act(party(6, r), null, { t: 'ctl', c: 'start', a: 'milio' }, 0, r); const x = f.s.g!.x, end = f.s.g!.end!; f = act(f, 'p0', { t: 'life', x, k: 'pub' }, 1, r);
   f = tick(f, f.s.on, end + 1, r); expect(f.s.g!.st).toBe('q'); expect(f.s.g!.end).toBe(end + 1 + 120000); expect(act(f, 'p1', { t: 'ans', x, v: 0 }, end + 5, r)).toBe(f); f = act(f, 'p0', { t: 'ans', x, v: 0 }, end + 9, r); expect(f.s.g!.st).toBe('r');
+});
+it('pixelats without pictures: with selfies, one round each, and only if there are at least four', () => {
+  const r = seeded(4); let f = party(6, r); const face = (i: number) => { f = act(f, 'p' + i, { t: 'face', d: 'data:image/jpeg;base64,AA' }, 0, r); }; [0, 1, 2].forEach(face); expect(playable(f, 'pixels')).toBe(false); face(3); face(4); expect(playable(f, 'pixels')).toBe(true);
+  f = act(f, null, { t: 'ctl', c: 'start', a: 'pixels' }, 0, r); expect(f.s.g!.n).toBe(5); const seen = new Set<string>(); while (f.s.g) { seen.add(f.s.g.d.right); f = act(f, null, { t: 'ctl', c: 'next' }, 1, r); } expect(seen.size).toBe(5);
 });

@@ -209,7 +209,7 @@ function begin(f: Full, now: number, r: Rnd) {
 }
 /** «Name: message» */
 export const whatsList = (t: string) => lines(t).map((l) => /^([^:]{1,20}):\s*(.+)$/.exec(l)).filter((m): m is RegExpExecArray => !!m).map((m) => ({ n: m[1].trim(), t: m[2].slice(0, 280) }));
-export const counts = (f: Full) => ({ whats: whatsList(f.h.own.whats ?? '').length, pixels: f.h.pics?.length || f.s.players.filter((p) => p.fv && f.h.faces?.[p.id]).length, porra: !!f.h.porra?.by.length && f.h.porra.q.length === PORRA.length });
+export const counts = (f: Full) => ({ whats: whatsList(f.h.own.whats ?? '').length, pixels: f.h.pics?.length || f.s.players.filter((p) => p.fv && f.h.faces?.[p.id]).length, pics: !!f.h.pics?.length, porra: !!f.h.porra?.by.length && f.h.porra.q.length === PORRA.length });
 const card = (f: Full, r: Rnd) => { const d = f.s.g!.d; d.card = cardOf(draw(f.h, 'w', lines(WORDS), 1, r, f.h.own.words)[0]);
   // every word, another teammate speaks; whoever has lost the connection is skipped
   const on = live(f.s).map((p) => p.id), l: Pid[] = d.line; for (let k = 0; k < l.length; k++) { d.who = l[d.n % l.length]; d.n++; if (on.includes(d.who)) break; }
@@ -326,7 +326,7 @@ function winner(s: S, pts: number[], r: Rnd): number | null {
 export const TESTS: GameId[] = ['majoria', 'cancons', 'bomba', 'duels', 'mida', 'milio', 'pixels', 'reves', 'whats', 'excusa'];
 export const SHOW: GameId[] = ['porra', ...TESTS, 'aposta'];
 export function playable(f: Full, k: GameId) {
-  const { s } = f; return !!GAMES[k] && phones(s).length >= 2 && (k === 'porra' || teamsIn(s).length >= (k === 'excusa' ? 3 : 2)) && (k !== 'whats' || counts(f).whats > 0) && (k !== 'pixels' || counts(f).pixels > 0);
+  const { s } = f; return !!GAMES[k] && phones(s).length >= 2 && (k === 'porra' || teamsIn(s).length >= (k === 'excusa' ? 3 : 2)) && (k !== 'whats' || counts(f).whats > 0) && (k !== 'pixels' || counts(f).pixels >= (f.h.pics?.length ? 1 : 4)); // without pictures, the players' own faces, if there are enough
 }
 /** What comes next: predictions, «Qui de nosaltres?», two at random for the winner to choose, and the bet when nothing is left. */
 function plan(f: Full, r: Rnd) {
@@ -339,7 +339,7 @@ function plan(f: Full, r: Rnd) {
   if (!sh.opts.length) s.phase = 'final';
 }
 function launch(f: Full, k: GameId, rounds: number, now: number, r: Rnd, show: boolean) {
-  const { s } = f, n = k === 'milio' ? GAMES.milio.n : Math.max(1, Math.min(20, rounds || GAMES[k].n));
+  const { s } = f, n = k === 'milio' ? GAMES.milio.n : Math.max(1, Math.min(k === 'pixels' && !f.h.pics?.length ? counts(f).pixels : 20, rounds || GAMES[k].n));
   s.phase = 'game'; s.g = { k, r: 0, n: k === 'bomba' || k === 'reves' || k === 'excusa' ? n * teamsIn(s).length : n, st: '', x: Date.now() % 1e9, ans: {}, d: {}, gain: [], u: 0, ...(show ? { show } : {}) }; s.g.u = unit(k, s.g.n, Math.max(1, teamsIn(s).length));
   s.log.push({ k, pts: s.teams.map(() => 0) }); begin(f, now, r);
 }

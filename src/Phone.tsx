@@ -6,6 +6,7 @@ import { Chip, Clock, Face, GuestFace, NameFace, OnlyFace, Controls, Menu, pl, S
 import { Play } from './duels';
 import { HubPhone } from './Hub';
 import { NOBODY, PORRA } from './bank/altres';
+import { loadPhoto } from './faces';
 import type { Player, S } from './types';
 
 const FACES = '🍾 🍇 🥳 🤕 🦄 🐗 🐙 🦑 🐸 🦥 🐔 🦩 🧀 🥓 🌶️ 🍆 🍑 🥑 🤡 👽 🤖 🧟 🧛 👻 💩 🗿 🪩 🚜'.split(' ');
@@ -14,7 +15,7 @@ export function Phone({ code }: { code: string }) {
   const s = c.s, me = s && pl(s, c.pid), [edit, setEdit] = useState(false), [ctl, setCtl] = useState(false), [fail, setFail] = useState(false);
   const act = (a: Act) => { unlock(); void c.send(a); };
   if (!s) return <main class="page narrow stack mid"><div class="logo pulse">🍾</div><h1>Sala {code}</h1><p>{c.up ? 'Buscant la sala… La pantalla de tots ha d\'estar oberta.' : 'Connectant…'}</p><a class="btn ghost" href="#/">Canviar de codi</a></main>;
-  if (!me || edit) return <Join s={s} pid={c.pid} code={code} busy={c.pending > 0} fail={fail && !me} onBack={me ? () => setEdit(false) : undefined} onJoin={(m) => { saveMe(m); unlock(); setFail(false); c.send({ t: 'join', ...m }).then(() => { setEdit(false); setTimeout(() => setFail(true), 1500); }); }} />;
+  if (!me || edit) return <Join s={s} pid={c.pid} code={code} busy={c.pending > 0} fail={fail && !me} onBack={me ? () => setEdit(false) : undefined} onJoin={(m) => { saveMe({ name: m.name, emoji: m.emoji }); unlock(); setFail(false); c.send({ t: 'join', name: m.name, emoji: m.emoji }).then(() => { if (m.face) void c.send({ t: 'face', d: m.face }); setEdit(false); setTimeout(() => setFail(true), 1500); }); }} />;
   const hub = !s.g && s.phase === 'menu' && !!s.show?.on, pres = s.pres === c.pid, t = s.teams[me.team], g = s.g;
   return (
     <main class="page narrow phone" style={tcol(s, me.team)}>
@@ -32,16 +33,26 @@ export function Phone({ code }: { code: string }) {
     </main>
   );
 }
-function Join({ s, pid, code, busy, fail, onJoin, onBack }: { s: S; pid: string; code: string; busy: boolean; fail: boolean; onJoin: (m: { name: string; emoji: string }) => void; onBack?: () => void }) {
-  const [m, set] = useState(() => { const x = me0(); return { ...x, emoji: x.emoji || FACES[Math.floor(Math.random() * FACES.length)] }; }), [other, setOther] = useState(false);
-  const list = s.guests ?? [], by = (n: string) => s.players.find((p) => norm(p.name) === norm(n)), free = list.length > 0 && !other;
-  return <main class="page narrow"><form class="stack" onSubmit={(e) => { e.preventDefault(); if (m.name.trim()) onJoin(m); }}><h1 class="mid">Sala {code}</h1>
+function Join({ s, pid, code, busy, fail, onJoin, onBack }: { s: S; pid: string; code: string; busy: boolean; fail: boolean; onJoin: (m: { name: string; emoji: string; face?: string }) => void; onBack?: () => void }) {
+  const [m, set] = useState(() => { const x = me0(); return { ...x, emoji: x.emoji || FACES[Math.floor(Math.random() * FACES.length)] }; }), [other, setOther] = useState(() => { const n = me0().name; return !!onBack && !!n && !(s.guests ?? []).some((x) => norm(x) === norm(n)); }), [face, setFace] = useState<string | null>(null);
+  const list = s.guests ?? [], old = s.players.find((p) => p.id === pid), by = (n: string) => s.players.find((p) => norm(p.name) === norm(n)), free = list.length > 0 && !other;
+  return <main class="page narrow"><form class="stack" onSubmit={(e) => { e.preventDefault(); if (m.name.trim()) onJoin({ ...m, face: free ? undefined : face ?? undefined }); }}><h1 class="mid">Sala {code}</h1>
     {free ? <><h2 class="mid">Qui ets? Toca la teva cara</h2><div class="who">{list.map((n) => { const p = by(n), taken = !!p && p.id !== pid && p.phone && s.on.includes(p.id); return <button type="button" disabled={taken} class={norm(m.name) === norm(n) ? 'on' : ''} onClick={() => set({ ...m, name: n })}><span><GuestFace s={s} n={n} /></span><b>{n}</b>{taken && <small>ja hi és</small>}</button>; })}
-      <button type="button" class="new" onClick={() => { setOther(true); set({ ...m, name: '' }); }}><span><i>➕</i></span><b>No hi soc</b></button></div></>
+      <button type="button" class="new" onClick={() => { setOther(true); set({ ...m, name: '' }); }}><span><i>➕</i></span><b>No soc ningú d'aquí</b></button></div></>
       : <label>Com et diuen?<input value={m.name} maxLength={16} autoComplete="off" onInput={(e) => set({ ...m, name: e.currentTarget.value })} placeholder="El nom que cridaran" />{list.length > 0 && <button type="button" class="btn ghost" onClick={() => setOther(false)}>Tornar a la llista</button>}</label>}
-    {!free && <details><summary>El teu emoji: {m.emoji}</summary><div class="faces">{FACES.map((f) => <button type="button" class={f === m.emoji ? 'on' : ''} onClick={() => set({ ...m, emoji: f })}>{f}</button>)}</div></details>}
+    {!free && <Selfie cur={face} old={old} onFace={setFace} />}
+    {!free && <details><summary>{face || old?.fv ? 'Emoji de reserva' : 'O tria un emoji'}: {m.emoji}</summary><div class="faces">{FACES.map((f) => <button type="button" class={f === m.emoji ? 'on' : ''} onClick={() => set({ ...m, emoji: f })}>{f}</button>)}</div></details>}
     {fail && <p class="warn card">Aquest nom ja el fa servir algú que està connectat. Tria'n un altre.</p>}
     <button class="btn main xl enter" disabled={busy || !m.name.trim() || (free && !list.some((n) => norm(n) === norm(m.name)))}>{busy ? 'Entrant…' : onBack ? 'Desar' : m.name.trim() && (!free || list.some((n) => norm(n) === norm(m.name))) ? `Entrar com a ${m.name}` : free ? 'Tria qui ets' : 'Entrar'}</button>{onBack && <button type="button" class="btn ghost" onClick={onBack}>Tornar</button>}</form></main>;
+}
+/** Selfie of somebody who isn't on the list: move it, zoom it, done. It only goes to the shared screen. */
+function Selfie({ cur, old, onFace }: { cur: string | null; old?: Player; onFace: (d: string | null) => void }) {
+  const [im, setIm] = useState<HTMLImageElement | null>(null), [z, setZ] = useState(1.3), [o, setO] = useState({ x: 0, y: 0 }), [err, setErr] = useState(false), cv = useRef<HTMLCanvasElement>(null), g = useRef<{ x: number; y: number } | null>(null), N = 200;
+  useEffect(() => { const c = cv.current; if (!c || !im) return; const k = (N / Math.min(im.width, im.height)) * z, w = im.width * k, h = im.height * k, mx = (w - N) / 2, my = (h - N) / 2, x = Math.max(-mx, Math.min(mx, o.x)), y = Math.max(-my, Math.min(my, o.y)); c.getContext('2d')!.drawImage(im, (N - w) / 2 + x, (N - h) / 2 + y, w, h); }, [im, z, o]);
+  const pick = async (e: any) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (!f) return; try { setIm(await loadPhoto(f)); setO({ x: 0, y: 0 }); setZ(1.3); setErr(false); } catch { setErr(true); } };
+  if (im) return <div class="card stack mid"><b>Arrossega i amplia fins que la cara ompli el cercle</b><canvas ref={cv} class="crop" width={N} height={N} onPointerDown={(e) => { (e.currentTarget as any).setPointerCapture(e.pointerId); g.current = { x: e.clientX, y: e.clientY }; }} onPointerMove={(e) => { if (!g.current) return; const k = N / e.currentTarget.getBoundingClientRect().width, dx = (e.clientX - g.current.x) * k, dy = (e.clientY - g.current.y) * k; g.current = { x: e.clientX, y: e.clientY }; setO((v) => ({ x: v.x + dx, y: v.y + dy })); }} onPointerUp={() => { g.current = null; }} />
+    <input type="range" min="1" max="5" step="0.05" value={z} aria-label="Ampliar" onInput={(e) => setZ(Number(e.currentTarget.value))} /><div class="row"><button type="button" class="btn" onClick={() => setIm(null)}>Cancel·lar</button><button type="button" class="btn main" onClick={() => { onFace(cv.current!.toDataURL('image/jpeg', 0.8)); setIm(null); }}>Aquesta és bona</button></div></div>;
+  return <div class="stack mid tight">{cur ? <img class="selfie" src={cur} alt="El teu selfie" /> : old?.fv ? <Face p={old} big /> : null}<label class="btn">📸 {cur || old?.fv ? 'Repetir el selfie' : 'Fer-me un selfie'}<input type="file" accept="image/*" capture="user" hidden onChange={pick} /></label>{err && <p class="warn card">No puc obrir aquesta foto. Torna-ho a provar.</p>}</div>;
 }
 const TE = '🍾 🍇 🥳 🤕 🔥 🦄 🐗 🐙 🦥 🐔 🧀 🌶️ 🍆 🍑 👽 💀 👑 🚜'.split(' ');
 function TeamName({ s, me, act }: { s: S; me: Player; act: (a: Act) => void }) {
