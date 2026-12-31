@@ -117,18 +117,21 @@ export function TempoChart({ s, ids, live }: { s: S; ids: Pid[]; live: Record<Pi
 /** What the screen shows of one champion. */
 export function Watch({ s, pid, l, now }: { s: S; pid: Pid; l: any; now: () => number }) {
   const d = s.g!.d, p = pl(s, pid), res = d.res[pid], cs = useMemo(() => corks(d.seed), [d.seed]), [, dr] = useState(0), e = now() - d.at, live = s.g!.st === 'play';
+  // result: the best one is circled (all of them, if they tie)
+  const top = Math.max(...Object.values(d.res as Record<Pid, { score: number }>).map((x) => x.score)), win = !live && !!res && res.score === top, er = d.game === 'mida' && !live && res ? /\((.)(\d+) %\)/.exec(res.txt) : null, clav = d.game === 'mida' && !live && res && !er;
   useEffect(() => { if (!live) return; let id = 0; const f = () => { dr((x) => x + 1); id = requestAnimationFrame(f); }; f(); return () => cancelAnimationFrame(id); }, [live]);
   const n = l?.n ?? 0, bar = (v: number, big: string, view: any) => <div class="wrow"><div class="wbar"><div><i style={{ height: Math.min(100, v * 100) + '%' }} /></div><b>{big}</b></div><div class="mirror">{view}</div></div>;
   const pos = useMemo(() => grapes(d.seed), [d.seed]), busy = live && !res && e > 0;
   return (
-    <div class="card watch" style={tcol(s, p?.team)}>
+    <div class={'card watch' + (win ? ' win' : live ? '' : ' lose')} style={tcol(s, p?.team)}>
+      {win && <span class="crown">🏆 Guanya!</span>}
       <h3><Face p={p} big /> {p?.name}</h3>
       {d.game === 'raims' && bar(n / 12, '🍇 ' + n + '/12', <svg viewBox="0 0 100 120">{pos.map((p, i) => i >= n && <g key={i} class={l?.bad === i ? 'shake' : ''}><circle cx={p.x} cy={p.y} r="8.5" fill={l?.bad === i ? '#ff6b6b' : i === n ? '#c9f58f' : '#8fd45a'} stroke="#4f8a2b" /><text x={p.x} y={p.y + 2.8} text-anchor="middle" font-size="8" font-weight="800" fill="#14330a">{i + 1}</text></g>)}</svg>)}
       {d.game === 'cava' && bar(n / 120, '🍾 ' + n, <div class={'mbottle' + (busy && n ? ' on' : '')}><span>🍾</span>{busy && n > 0 && <em key={n}>💦</em>}<b>{n}</b></div>)}
       {d.game === 'para' && <div class="huge">{l?.stop ? '✋' : e < 0 ? '0,00' : e < 4000 ? secs(e) : '⏳'}</div>}
       {d.game === 'esquiva' && <svg class="arena" viewBox={`0 0 ${W} ${HH}`}>{live && !res && <Corks cs={cs} t={Math.max(0, e / 1000)} />}<g style={{ transform: `translate(${l?.x ?? 50}px, ${l?.y ?? 75}px)`, transition: 'transform .33s linear' }}><text y="3.4" font-size="9.5" text-anchor="middle">{l?.dead || res ? '💥' : '🥂'}</text></g></svg>}
       {d.game === 'mida' && <MidaWatch id={d.pair} cm={l?.cm} end={!live} />}
-      <b class="res">{res ? ((d.game === 'para' || d.game === 'mida') && live ? 'Parat!' : res.txt) : live ? ' ' : 'No ha acabat'}</b>
+      {er || clav ? <div class="err"><strong>{er ? er[1] + er[2] + ' %' : '🎯 Clavat!'}</strong>{er && <span>{er[1] === '+' ? 'Massa gran' : 'Massa petit'}: {res.txt.replace(/ \(.*/, '')}</span>}</div> : <b class="res">{res ? ((d.game === 'para' || d.game === 'mida') && live ? 'Parat!' : res.txt) : live ? ' ' : 'No ha acabat'}</b>}
     </div>
   );
 }
