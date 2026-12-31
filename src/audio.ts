@@ -10,6 +10,7 @@ export function unlock(): AudioContext {
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
   return ctx;
 }
+export const context = () => ctx;
 export const running = () => ctx?.state === 'running';
 
 export interface Rec { stop(): void; done: Promise<Float32Array> }

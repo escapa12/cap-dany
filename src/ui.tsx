@@ -32,12 +32,14 @@ export function Ready({ s }: { s: S }) {
   const w = waiting(s); if (!w.length) return null;
   return <div class="chips mid">{w.map((id) => { const p = pl(s, id); return p && <Chip key={id} s={s} p={p} on={answered(s, id)}>{answered(s, id) ? ' ✓' : ''}</Chip>; })}</div>;
 }
-export function Scores({ s, gain }: { s: S; gain?: number[] }) {
-  return <div class="scores">{s.teams.map((t, i) => <div key={i} style={tcol(s, i)}><span>{t.emoji} {t.name}</span><b>{t.pts}</b>{!!gain?.[i] && <em key={gain.join() + s.g?.x}>{gain[i] > 0 ? '+' : '−'}{Math.abs(gain[i])}</em>}</div>)}</div>;
+/** With `act` (only on the shared screen), touching a team shows − and + to correct its points. */
+export function Scores({ s, gain, act }: { s: S; gain?: number[]; act?: (a: Act) => void }) {
+  const [open, setOpen] = useState(-1), n = s.teams[open]?.pts; useEffect(() => { if (open < 0) return; const t = setTimeout(() => setOpen(-1), 6000); return () => clearTimeout(t); }, [open, n]);
+  return <div class="scores">{s.teams.map((t, i) => <div key={i} style={tcol(s, i)} class={act ? 'fix' : ''} title={act ? 'Corregir punts' : undefined} onClick={act && (() => setOpen(open === i ? -1 : i))}>{open === i && <span class="pm" onClick={(e) => e.stopPropagation()}><button aria-label={'Treure un punt a ' + t.name} onClick={() => act!({ t: 'ctl', c: 'pts', a: i, b: -1 })}>−</button><button aria-label={'Sumar un punt a ' + t.name} onClick={() => act!({ t: 'ctl', c: 'pts', a: i, b: 1 })}>+</button></span>}<span>{t.emoji} {t.name}</span><b>{t.pts}</b>{!!gain?.[i] && <em key={gain.join() + s.g?.x}>{gain[i] > 0 ? '+' : '−'}{Math.abs(gain[i])}</em>}</div>)}</div>;
 }
 const NEXT: Record<string, string> = {
-  'majoria/q': 'Tancar la votació', 'cancons/q': 'Revelar', 'pixels/q': 'Revelar', 'whats/q': 'Revelar', 'bomba/ready': 'Començar el torn', 'bomba/play': 'Acabar el torn', 'mida/pick': 'Començar', 'mida/play': 'Acabar', 'milio/pick': 'Primera pregunta', 'milio/q': 'Tancar i revelar', 'aposta/bet': 'Tancar les apostes', 'aposta/q': 'Revelar', 'duels/pick': 'Començar el duel', 'duels/play': 'Acabar el duel',
-  'reves/write': 'Tancar les frases', 'reves/rec': 'Saltar', 'reves/try': 'Saltar', 'reves/play': 'Tancar la votació', 'excusa/write': 'Tancar i votar',
+  'majoria/q': 'Tancar la votació', 'cancons/q': 'Revelar', 'pixels/q': 'Revelar', 'whats/q': 'Revelar', 'bomba/ready': 'Començar el torn', 'bomba/play': 'Acabar el torn', 'mida/pick': 'Començar', 'mida/play': 'Acabar', 'milio/pick': 'Primera pregunta', 'milio/q': 'Tancar i revelar', 'aposta/bet': 'Tancar les apostes', 'aposta/q': 'Revelar', 'duels/pick': 'Veure què s\'ha de fer', 'duels/how': 'Començar el duel', 'duels/play': 'Acabar el duel',
+  'reves/write': 'Tancar les frases', 'reves/rec': 'Saltar', 'reves/try': 'Saltar', 'reves/play': 'Revelar', 'excusa/write': 'Tancar i votar',
   'excusa/vote': 'Tancar la votació', 'impostor/word': 'Votar', 'impostor/vote': 'Tancar la votació', 'impostor/guess': 'Tancar', 'porra/write': 'Segellar la porra',
 };
 /** Buttons of the presenter: the same on the screen and on their phone. */
@@ -96,3 +98,5 @@ export const Bars = ({ rows }: { rows: { k: string; label: ComponentChildren; n:
   const m = Math.max(1, ...rows.map((r) => r.n));
   return <div class="bars">{rows.map((r) => <div key={r.k} class={r.hit ? 'hit' : ''}><i style={{ width: (r.n / m) * 100 + '%' }} /><span>{r.label}</span><b>{r.extra ?? r.n}</b></div>)}</div>;
 };
+/** An attempt at the hidden phrase: right words in green. */
+export const Try = ({ x }: { x: { v: string; by: string; ok: boolean; hit: boolean[] } }) => <div class="card try">{x.ok ? '✅' : '❌'} {x.v.trim().split(/\s+/).map((w, i) => <><b class={x.ok || x.hit[i] ? 'yes' : 'no'}>{w}</b> </>)}<small>{x.by}</small></div>;

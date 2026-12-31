@@ -35,7 +35,7 @@ export class Host {
 
   constructor(f: Full | null) {
     // a game that this version no longer has, or has changed
-    const g = f?.s.g; if (f && g && (!GAMES[g.k] || (g.k === 'reves' && !g.d.ph))) { f.s.g = null; f.s.phase = 'menu'; }
+    const g = f?.s.g; if (f && g && (!GAMES[g.k] || (g.k === 'reves' && !g.d.ph) || (g.k === 'reves' && g.st !== 'write' && !g.d.tries))) { f.s.g = null; f.s.phase = 'menu'; }
     this.full = f ?? withKept(newFull(newCode())); this.full.s.cnt = counts(this.full); this.save(); this.faces();
     this.main = chan('cd-' + this.full.s.code, (m) => {
       if (m.t === 'hi' && typeof m.pid === 'string') { this.beat(m.pid); this.line(m.pid); this.soon(); }

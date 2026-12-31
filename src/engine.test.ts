@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { act, answered, cardOf, GAMES, guestList, newFull, ORDER, P, tick, waiting } from './engine';
+import { act, answered, cardOf, GAMES, guestList, newFull, ORDER, P, same, songList, suggest, tick, waiting, REF, TAPS } from './engine';
 import { lines, IMPOSTOR, PORRA } from './bank/altres';
 import { BETS, MIL } from './bank/tancat';
 import { WORDS } from './bank/paraules';
+import { tempoErr } from './tempo';
 import type { Full, GameId } from './types';
 
 const seeded = (n: number) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
@@ -16,9 +17,9 @@ function answer(f: Full, id: string, r: () => number): any {
   const g = f.s.g!, d = g.d, pick = (a: any[]) => a[Math.floor(r() * a.length)];
   switch (g.k + '/' + g.st) {
     case 'majoria/q': return pick(f.s.players).id;
-    case 'cancons/q': case 'pixels/q': case 'whats/q': return pick(d.co);
+    case 'cancons/q': return pick(songList());
+    case 'pixels/q': case 'whats/q': return pick(d.co);
     case 'milio/q': return pick([d.ok, d.ok, d.ok, 0, -1]);
-    case 'reves/play': return pick([0, 1, 3, 5]);
     case 'reves/rec': case 'reves/try': return 1;
     case 'excusa/write': return 'text de ' + id;
     case 'excusa/vote': return 0;
@@ -97,20 +98,21 @@ it('a phone that disconnects does not block the step', () => {
   f = tick(f, ['p0', 'p1', 'p2', 'p3'], 2, r); expect(f.s.g!.st).toBe('r'); expect(f.s.g!.d.top).toEqual(['p1']);
 });
 it('quiz: sooner is better, one try, and the team average counts', () => {
-  const r = seeded(11); let f = act(party(6, r), null, { t: 'ctl', c: 'start', a: 'cancons', b: 1 }, 1000, r); const g = f.s.g!, d = g.d, bad = d.co.find((x: string) => x !== d.right);
-  expect(new Set(d.co).size).toBe(6); expect(d.co).toContain(d.right);
+  const r = seeded(11); let f = act(party(6, r), null, { t: 'ctl', c: 'start', a: 'cancons', b: 1 }, 1000, r); const g = f.s.g!, d = g.d, bad = songList().find((x) => x !== d.right)!;
+  expect(act(f, 'p0', { t: 'ans', x: g.x, v: 'una altra cosa' }, 1001, r)).toBe(f); // only songs from the list
   const team = (t: number) => f.s.players.filter((p) => p.team === t).map((p) => p.id), [a, b] = team(0), [c, e] = team(1), [h, i] = team(2);
   const say = (id: string, v: string, ms: number) => { f = act(f, id, { t: 'ans', x: g.x, v }, 1000 + ms, r); };
   say(a, d.right, 1000); say(b, d.right, 12000); say(c, bad, 1000); say(c, d.right, 1500); say(e, d.right, 26000); say(h, bad, 100); say(i, bad, 27000);
-  expect(f.s.g!.st).toBe('r'); expect(f.s.g!.gain).toEqual([4, 1, 0]); // (5+3)/2, (0+1)/2 rounded, 0
+  expect(f.s.g!.st).toBe('r'); expect(f.s.g!.gain).toEqual([5, 1, 0]); // (5+4)/2, (0+1)/2 rounded, 0
 });
 it('al revés: never your own phrase, each phrase once', () => {
   const r = seeded(21); let f = act(party(9, r), null, { t: 'ctl', c: 'start', a: 'reves', b: 3 }, 0, r); expect(f.s.g!.n).toBe(9);
   for (const p of f.s.players) for (let i = 0; i < 3; i++) f = act(f, p.id, { t: 'phrase', x: f.s.g!.x, v: `equip ${p.team} frase ${i}` }, 1, r);
   const seen: string[] = [];
   while (f.s.g) { const g = f.s.g, d = g.d; if (g.st === 'rec') { seen.push(d.txt); expect(d.txt.startsWith('equip ' + d.from)).toBe(true); expect(d.from).not.toBe(d.team); expect(P(f.s, d.reader)!.team).toBe(d.from); expect(P(f.s, d.who)!.team).toBe(d.team); }
+    if (g.st === 'play') { const me = f.s.players.find((p) => p.team === d.team)!.id, riv = f.s.players.find((p) => p.team !== d.team)!.id; expect(act(f, riv, { t: 'guess', x: g.x, v: d.txt }, 2, r)).toBe(f); f = act(f, me, { t: 'guess', x: g.x, v: 'una cosa ben diferent' }, 2, r); expect(f.s.g!.st).toBe('play'); f = act(f, me, { t: 'guess', x: g.x, v: d.txt.toUpperCase().replace('FRASE', 'frasse') }, 2, r); expect(f.s.g!.st).toBe('r'); continue; }
     if (g.st === 'r') { expect(g.gain[d.team]).toBe(3); f = act(f, null, { t: 'ctl', c: 'next' }, 2, r); continue; }
-    for (const id of waiting(f.s)) if (f.s.g?.x === g.x) f = act(f, id, { t: 'ans', x: g.x, v: g.st === 'play' ? 3 : 1 }, 2, r); }
+    for (const id of waiting(f.s)) if (f.s.g?.x === g.x) f = act(f, id, { t: 'ans', x: g.x, v: 1 }, 2, r); }
   expect(seen.length).toBe(9); expect(new Set(seen).size).toBe(9);
 });
 it('milionari: safe levels, lifelines only from your own team', () => {
@@ -172,4 +174,30 @@ it('own words are used', () => {
   f = act(f, null, { t: 'ctl', c: 'start', a: 'majoria', b: 15 }, 0, r); const seen: string[] = [];
   while (f.s.g) { if (f.s.g.st === 'q') seen.push(f.s.g.d.q); f = act(f, null, { t: 'ctl', c: 'next' }, 1, r); }
   expect(seen).toContain('Pròpia?'); expect(new Set(seen).size).toBe(15);
+});
+
+describe('typing', () => {
+  it('phrases: typos and spelling are forgiven, other words are not', () => {
+    const t = 'Qui no té feina, el gat pentina';
+    for (const x of ['qui no te feina el gat pentina', 'Qui no té feina el gat pantina', 'QUI NO TE FEYNA EL GAT PENTINA!', 'qui no tefeina el gat pentina']) expect(same(x, t), x).toBe(true);
+    for (const x of ['qui no té feina el gos pentina', 'qui no té feina', 'el gat pentina', 'qui no té son el gat pentina', '']) expect(same(x, t), x).toBe(false);
+    expect(same("l'home del sac", 'L’home del sac')).toBe(true); expect(same('l home del sac', "L'home del sac")).toBe(true); expect(same('lome del sac', "L'home del sac")).toBe(true);
+  });
+  it('songs: by title, artist, or with a typo', () => {
+    const l = songList(); expect(new Set(l).size).toBe(l.length); expect(suggest('b', l)).toEqual([]);
+    expect(suggest('boig', l)[0]).toBe('Boig per tu · Sau'); expect(suggest('emporda', l)).toContain("L'Empordà · Sopa de Cabra"); expect(suggest('sopa de cabra', l).length).toBeGreaterThan(1); expect(suggest('jenofer', l)).toContain('Jenifer · Els Catarres'); expect(suggest('zzzz', l)).toEqual([]);
+    // every song can be reached by its own title
+    for (const x of l) expect(suggest(x.split(' · ')[0], l, 8), x).toContain(x);
+  });
+});
+it('tempo: exact is zero, late is measured, missing and extra taps cost', () => {
+  const ok = Array.from({ length: TAPS }, (_, i) => (REF + i) * 600);
+  expect(tempoErr(ok, 600).err).toBe(0); expect(tempoErr(ok.map((x) => x + 50), 600).err).toBeCloseTo(50);
+  expect(tempoErr(ok.slice(1), 600).err).toBeCloseTo(300 / TAPS); expect(tempoErr([...ok, 6900], 600).err).toBeGreaterThan(300 / TAPS - 1); expect(tempoErr([], 600).err).toBe(300);
+});
+it('duels: title first, then who goes, then what it is; the last one stays unless somebody takes over', () => {
+  const r = seeded(5); let f = act(party(9, r), null, { t: 'ctl', c: 'start', a: 'duels' }, 0, r); const nx = () => { f = act(f, null, { t: 'ctl', c: 'next' }, 1, r); };
+  expect(f.s.g!.st).toBe('pick'); nx(); expect(f.s.g!.st).toBe('how'); const ch = [...f.s.g!.d.champs]; expect(ch.every(Boolean)).toBe(true); expect(act(f, 'p1', { t: 'champ', x: f.s.g!.x }, 1, r)).toBe(f);
+  nx(); expect(f.s.g!.st).toBe('play'); nx(); nx(); expect(f.s.g!.st).toBe('pick'); expect(f.s.g!.d.champs).toEqual(ch);
+  const o = f.s.players.find((p) => p.team === 1 && p.id !== ch[1])!.id; f = act(f, o, { t: 'champ', x: f.s.g!.x }, 1, r); expect(f.s.g!.d.champs).toEqual([ch[0], o, ch[2]]);
 });

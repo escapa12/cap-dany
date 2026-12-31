@@ -1,7 +1,9 @@
 // The five live tests. The champion plays on the phone and reports ~3 times a second; the screen draws it.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { S, Pid } from './types';
-import { duelDef, LEAD } from './engine';
+import { duelDef, REF, TAPS } from './engine';
+import { faceOf } from './faces';
+import { tempoErr } from './tempo';
 import { MidaPlay, MidaWatch } from './mida/Mida';
 import { fmtSize, midaQ } from './mida/mida';
 import { sfx, unlock } from './audio';
@@ -30,7 +32,6 @@ export function grapes(seed: number) {
 }
 export const TARGET = 20270;
 export const secs = (ms: number) => (ms / 1000).toFixed(2).replace('.', ',');
-export function tempoScore(taps: number[], beat: number) { const iv = taps.slice(1).map((t, i) => Math.abs(t - taps[i] - beat)); return iv.reduce((a, b) => a + b, 0) / iv.length; }
 export const beatOf = (seed: number) => 60000 / (75 + (seed % 51));
 
 export function Count({ at: t0, now }: { at: number; now: () => number }) {
@@ -40,7 +41,7 @@ export function Count({ at: t0, now }: { at: number; now: () => number }) {
 interface Pr { seed: number; t0: number; now: () => number; live: (d: any, force?: boolean) => void; done: (score: number, txt: string) => void }
 export function Play({ game, pair, ...p }: { game: string; pair?: string } & Pr) {
   useTick(100); const G = { raims: Raims, cava: Cava, para: Para, esquiva: Esquiva, tempo: Tempo }[game]!;
-  if (p.now() < p.t0) return <div class="stack mid"><p>{duelDef(game).how}</p><Count at={p.t0} now={p.now} /></div>;
+  if (p.now() < p.t0) return <div class="stack mid">{game === 'tempo' && <h1>🙈 D'esquena a la pantalla!</h1>}<p>{duelDef(game).how}</p><Count at={p.t0} now={p.now} /></div>;
   if (game === 'mida') { const real = midaQ(pair!).target.cm; return <MidaPlay id={pair!} left={p.t0 + 30000 - p.now()} onLive={(cm) => p.live({ cm })} onLock={(cm) => { p.live({ cm }, true); const pct = Math.round((cm / real - 1) * 100); p.done(-Math.abs(Math.log(cm / real)) * 1000, pct === 0 ? 'Clavat!' : `${fmtSize(cm)} (${pct > 0 ? '+' : '−'}${Math.abs(pct)} %)`); }} />; }
   return <G {...p} />;
 }
@@ -80,10 +81,37 @@ function Esquiva({ seed, t0, now, live, done }: Pr) {
     <Corks cs={cs} t={(now() - t0) / 1000} /><text x={me.current.x} y={me.current.y + 3.4} font-size="9.5" text-anchor="middle">{dead.current ? '💥' : '🥂'}</text></svg>;
 }
 function Tempo({ seed, t0, now, live, done }: Pr) {
-  const beat = beatOf(seed), taps = useRef<number[]>([]), lastB = useRef(-1), over = useRef(false), [, d] = useState(0), e = now() - t0, b = Math.floor(e / beat);
-  useEffect(() => { if (b < 4 && b !== lastB.current) { lastB.current = b; sfx.beat(); } if (e > 24000 && !over.current) { over.current = true; done(-1e6, 'S\'ha perdut'); } });
-  const tap = () => { if (b < 3 || over.current) return; taps.current.push(performance.now()); const n = taps.current.length; live({ n }, true); if (n === 8) { over.current = true; const err = tempoScore(taps.current, beat); done(-err, Math.round(err) + ' ms d\'error'); } d((x) => x + 1); };
-  return <button class={'drum' + (b < 4 ? ' b' + (b % 2) : '')} onPointerDown={tap}><span>🥁</span><b>{b < 4 ? b + 1 : taps.current.length + ' / 8'}</b><small>{b < 4 ? 'Escolta i mira' : 'Continua tu!'}</small></button>;
+  // its own clock: the shared one may be corrected in the middle
+  const beat = beatOf(seed), z = useRef(performance.now() + t0 - now()), taps = useRef<number[]>([]), lastB = useRef(-1), over = useRef(false), [, d] = useState(0), e = performance.now() - z.current, b = Math.floor(e / beat), ref = b < REF;
+  useEffect(() => { let id = 0; const f = () => {
+    const e = performance.now() - z.current, b = Math.floor(e / beat);
+    if (b < REF && b !== lastB.current) { lastB.current = b; sfx.beat(); }
+    if (e > (REF + TAPS - 0.45) * beat && !over.current) { over.current = true; const r = tempoErr(taps.current, beat); done(taps.current.length ? -r.err : -1e6, taps.current.length ? Math.round(r.err) + ' ms d\'error' : 'S\'ha adormit'); }
+    d((x) => x + 1); id = requestAnimationFrame(f);
+  }; id = requestAnimationFrame(f); return () => cancelAnimationFrame(id); }, []);
+  const tap = () => { const e = performance.now() - z.current; if (e < (REF - 0.5) * beat || over.current) return; taps.current.push(Math.round(e)); live({ taps: taps.current }, true); };
+  return <div class="stack mid"><b class="card">🙈 D'esquena a la pantalla!</b><button class={'drum' + (ref ? ' b' + (b % 2) : '')} onPointerDown={tap}><span>🥁</span><b>{ref ? b + 1 : `${taps.current.length} / ${TAPS}`}</b><small>{ref ? (b === REF - 1 ? 'Ara tu!' : 'Escolta el ritme') : 'Continua tu, al mateix ritme!'}</small></button></div>;
+}
+/** The screen: where every tap had to be and where it was, live. Height = early (up) or late (down). */
+export function TempoChart({ s, ids, live }: { s: S; ids: Pid[]; live: Record<Pid, any> }) {
+  const d = s.g!.d, play = s.g!.st === 'play', beat = beatOf(d.seed), [, dr] = useState(0);
+  useEffect(() => { if (!play) return; let id = 0; const f = () => { dr((x) => x + 1); id = requestAnimationFrame(f); }; f(); return () => cancelAnimationFrame(id); }, [play]);
+  const L = 150, RW = 870, H = 128, top = 34, N = REF + TAPS, X = (ms: number) => L + ((ms / beat + 0.6) / (N + 0.2)) * (RW - L), e = play ? Date.now() - d.at : 1e9, hgt = top + ids.length * H, col = (x: number) => (Math.abs(x) < beat * 0.07 ? '#5fe3a1' : Math.abs(x) < beat * 0.17 ? '#ffcc33' : '#ff6b6b'), Y = (x: number) => Math.max(-46, Math.min(46, (x / (beat / 2)) * 70));
+  return <svg class="tempo" viewBox={`0 0 1000 ${hgt}`}>
+    <rect x={X(-0.5 * beat)} y={top - 6} width={X((REF - 0.5) * beat) - X(-0.5 * beat)} height={hgt - top + 2} rx="12" fill="#ffffff" opacity=".05" />
+    <text x={(X(0) + X((REF - 1) * beat)) / 2} y="18" class="lab">👂 El ritme</text><text x={(X(REF * beat) + X((N - 1) * beat)) / 2} y="18" class="lab">🥁 De memòria</text>
+    {ids.map((id, i) => { const p = pl(s, id), res = d.res[id], y = top + i * H + H / 2 - 4, taps: number[] = live[id]?.taps ?? [], r = tempoErr(taps, beat), c = s.teams[p?.team ?? 0]?.color, f = p && p.fv ? faceOf(p.id, p.fv) : undefined;
+      const pts = taps.map((t) => { const k = Math.max(0, Math.min(TAPS - 1, Math.round(t / beat) - REF)), er = t - (REF + k) * beat; return { x: X(t), y: y + Y(er), er }; }), seen = r.m.filter((v): v is number => v !== null), avg = seen.length ? seen.reduce((a, b) => a + Math.abs(b), 0) / seen.length : 0;
+      return <g key={id}><rect x={X(-0.5 * beat)} y={y - 54} width={RW - X(-0.5 * beat) + 4} height="108" rx="12" fill="none" stroke={c} opacity=".45" />
+        <rect x={X((REF - 0.5) * beat)} y={y - 10} width={RW - X((REF - 0.5) * beat) + 4} height="20" fill="#5fe3a1" opacity=".16" />
+        {f ? <image href={f} x="6" y={y - 48} width="64" height="66" /> : <text x="38" y={y} font-size="44" text-anchor="middle">{p?.emoji}</text>}<text x="4" y={y + 40} fill={c} font-size="20" font-weight="800">{p?.name}</text>
+        <text x="108" y={y - 34} class="tiny">abans</text><text x="108" y={y + 48} class="tiny">tard</text>
+        {Array.from({ length: N }, (_, k) => { const ref = k < REF, on = e >= k * beat, hot = on && e < k * beat + 160; return <g key={k}><line x1={X(k * beat)} x2={X(k * beat)} y1={y - 48} y2={y + 48} stroke={ref ? '#fff' : '#b9aee0'} stroke-width={ref && hot ? 7 : ref ? 3 : 1.5} stroke-dasharray={ref ? '' : '4 5'} opacity={on ? 0.9 : 0.28} />{ref ? <circle cx={X(k * beat)} cy={y} r={hot ? 13 : 7} fill={on ? '#fff' : '#6a5b9a'} /> : <circle cx={X(k * beat)} cy={y} r="6" fill="none" stroke="#b9aee0" stroke-width="2" opacity={on ? 1 : 0.4} />}</g>; })}
+        {pts.length > 1 && <polyline points={pts.map((q) => q.x + ',' + q.y).join(' ')} fill="none" stroke={c} stroke-width="3" stroke-linejoin="round" opacity=".7" />}
+        {pts.map((q, k) => <g key={k}><circle class="ping" cx={q.x} cy={q.y} r="9" fill="none" stroke={col(q.er)} stroke-width="3" /><circle cx={q.x} cy={q.y} r="8.5" fill={col(q.er)} stroke="#120d24" stroke-width="2" /></g>)}
+        <text x="996" y={y + 4} text-anchor="end" fill={seen.length ? '#fff' : '#6a5b9a'} font-size="30" font-weight="900">{res ? (seen.length ? Math.round(r.err) : '—') : seen.length ? '±' + Math.round(avg) : '·'}</text><text x="996" y={y + 24} class="tiny" text-anchor="end">{res ? 'ms d\'error' : 'ms'}</text></g>; })}
+    {play && e > -beat / 2 && e < (N - 0.4) * beat && <line x1={X(e)} x2={X(e)} y1={top - 8} y2={hgt - 4} stroke="#ffcc33" stroke-width="4" stroke-linecap="round" class="head" />}
+  </svg>;
 }
 
 /** What the screen shows of one champion. */
@@ -91,13 +119,12 @@ export function Watch({ s, pid, l, now }: { s: S; pid: Pid; l: any; now: () => n
   const d = s.g!.d, p = pl(s, pid), res = d.res[pid], cs = useMemo(() => corks(d.seed), [d.seed]), [, dr] = useState(0), e = now() - d.at, live = s.g!.st === 'play';
   useEffect(() => { if (!live) return; let id = 0; const f = () => { dr((x) => x + 1); id = requestAnimationFrame(f); }; f(); return () => cancelAnimationFrame(id); }, [live]);
   const n = l?.n ?? 0, bar = (v: number, big: string, view: any) => <div class="wrow"><div class="wbar"><div><i style={{ height: Math.min(100, v * 100) + '%' }} /></div><b>{big}</b></div><div class="mirror">{view}</div></div>;
-  const pos = useMemo(() => grapes(d.seed), [d.seed]), beat = beatOf(d.seed), b = Math.floor(e / beat), busy = live && !res && e > 0;
+  const pos = useMemo(() => grapes(d.seed), [d.seed]), busy = live && !res && e > 0;
   return (
     <div class="card watch" style={tcol(s, p?.team)}>
       <h3><Face p={p} big /> {p?.name}</h3>
       {d.game === 'raims' && bar(n / 12, '🍇 ' + n + '/12', <svg viewBox="0 0 100 120">{pos.map((p, i) => i >= n && <g key={i} class={l?.bad === i ? 'shake' : ''}><circle cx={p.x} cy={p.y} r="8.5" fill={l?.bad === i ? '#ff6b6b' : i === n ? '#c9f58f' : '#8fd45a'} stroke="#4f8a2b" /><text x={p.x} y={p.y + 2.8} text-anchor="middle" font-size="8" font-weight="800" fill="#14330a">{i + 1}</text></g>)}</svg>)}
       {d.game === 'cava' && bar(n / 120, '🍾 ' + n, <div class={'mbottle' + (busy && n ? ' on' : '')}><span>🍾</span>{busy && n > 0 && <em key={n}>💦</em>}<b>{n}</b></div>)}
-      {d.game === 'tempo' && bar(n / 8, '🥁 ' + n + '/8', <div class={'mdrum' + (busy && b < 4 ? ' b' + (b % 2) : '')}><span key={n} class={n && busy ? 'hit' : ''}>🥁</span><b>{busy && b < 4 ? b + 1 : n}</b></div>)}
       {d.game === 'para' && <div class="huge">{l?.stop ? '✋' : e < 0 ? '0,00' : e < 4000 ? secs(e) : '⏳'}</div>}
       {d.game === 'esquiva' && <svg class="arena" viewBox={`0 0 ${W} ${HH}`}>{live && !res && <Corks cs={cs} t={Math.max(0, e / 1000)} />}<g style={{ transform: `translate(${l?.x ?? 50}px, ${l?.y ?? 75}px)`, transition: 'transform .33s linear' }}><text y="3.4" font-size="9.5" text-anchor="middle">{l?.dead || res ? '💥' : '🥂'}</text></g></svg>}
       {d.game === 'mida' && <MidaWatch id={d.pair} cm={l?.cm} end={!live} />}
@@ -105,4 +132,4 @@ export function Watch({ s, pid, l, now }: { s: S; pid: Pid; l: any; now: () => n
     </div>
   );
 }
-export { LEAD, unlock };
+export { unlock };

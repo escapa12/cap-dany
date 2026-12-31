@@ -10,3 +10,5 @@ Vite + Preact + TS, sense base de dades. Tot en català. Repo públic: cap broma
 - `src/bank/tancat.ts`: preguntes de Milionari i de l'aposta, codificades perquè l'Arnau també juga: no ensenyar-les ni al xat ni en commits. `src/mida/`: dibuixos copiats de som-joves. `src/music.ts`: fragments d'iTunes en directe, res desat.
 - Provar: `npm test`, `npm run build`, i `npx vite preview` amb `/?local#/pantalla` i altres pestanyes a `/?local#/CODI`.
 - Push a `main` = desplegament (GitHub Pages via Actions).
+- `src/bg.ts`: música de fons de la pantalla (sintonia pròpia, generada a `src/sintonia.ts`; la de «Qui la té més gran?» es llegeix de `/som-joves/music/mida.mp3`, mateix origen). Callada quan hi ha res a escoltar.
+- `src/tempo.ts`: error del duel de tempo. `same()` / `suggest()` a `engine.ts`: comparar frases i buscar cançons amb faltes.
