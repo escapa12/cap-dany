@@ -15,7 +15,7 @@ export const GAMES: Record<GameId, { name: string; emoji: string; how: string; w
   excusa: { name: 'L\'excusa', emoji: '🤥', when: 'Sobretaula', n: 4, how: 'Surt una situació i dues persones de cada equip escriuen una resposta. Tothom vota la millor dels altres equips, sense saber de qui és.' },
   impostor: { name: 'L\'impostor', emoji: '🕵️', when: 'Fora de concurs', fora: true, n: 1, how: 'Tothom rep la mateixa paraula menys l\'impostor. Per torns, dieu una paraula que hi tingui relació. Després, voteu qui dissimula.' },
   cancons: { name: 'Quina cançó és?', emoji: '🎵', when: 'Plat fort', n: 10, how: 'Sona un tros de cançó i en tries una de sis al mòbil. Com abans encertes, més punts. Només un intent.' },
-  pixels: { name: 'Pixelats', emoji: '🟪', when: 'Plat fort', n: 10, how: 'Una cara pixelada: gent de la sala o famosos. Cada 5 segons es veu més clara. Com abans encertes, més punts. Només un intent.' },
+  pixels: { name: 'Pixelats', emoji: '🟪', when: 'Plat fort', n: 10, how: 'Una cara pixelada: gent de la sala o famosos. Cada 5 segons es veu més clara. Com abans encertes, més punts. Només un intent. Compte: hi ha trampes. Si la persona no surt a les opcions, no responguis, o perdreu punts.' },
   whats: { name: 'Qui ho ha escrit?', emoji: '💬', when: 'Sobretaula', n: 10, how: 'Surt un missatge real del grup de WhatsApp. Qui el va escriure? Com abans encertes, més punts. Només un intent.' },
   mida: { name: 'Qui la té més gran?', emoji: '📏', when: 'Entre jocs', n: 3, how: 'Un campió per equip. Surten dos objectes: el blau ja és a escala i cal posar el groc a la mida que toca. Tothom ho veu en directe. Guanya qui s\'hi acosta més.' },
   milio: { name: 'Qui vol ser milionari?', emoji: '🤑', when: 'Plat fort', n: 10, how: 'Un concursant per equip i deu preguntes, cada cop més difícils. Tres comodins: 50 %, el públic (vota el teu equip) i la trucada (tries un company). Si falles, caus fins a l\'últim nivell segur: el 3 o el 6. També et pots plantar.' },
@@ -155,11 +155,13 @@ function begin(f: Full, now: number, r: Rnd) {
       const it = draw(h, 'px', a.length && b.length ? (r() < 0.5 ? a : b) : a.length || b.length ? [...a, ...b] : [...here, ...pics], 1, r)[0];
       d.id = it; d.face = it[0] === 'p'; // a player's own face, or a picture
       // a picture of somebody in the room («Anna 2.jpg») plays like their face: same decoys, and they don't count
-      const pn = d.face ? '' : h.pics!.find((x) => 'x' + x.id === it)!.n.replace(/\s*\(?\d+\)?$/, ''), names = [...new Set([...s.players.map((p) => p.name), ...(s.guests ?? [])])], ours = names.find((n) => norm(n) === norm(pn));
+      const pic = h.pics?.find((x) => 'x' + x.id === it), pn = d.face ? '' : pic!.n.replace(/\s*\(?\d+\)?$/, ''), names = [...new Set([...s.players.map((p) => p.name), ...(s.guests ?? [])])], ours = names.find((n) => norm(n) === norm(pn));
       d.me = d.face ? it.slice(1) : s.players.find((p) => ours && norm(p.name) === norm(ours))?.id ?? null;
+      // one of the group who isn't here: a trap. No option is right, and whoever answers loses points.
+      d.trap = !d.face && !!pic?.g && !ours;
       const right = d.face ? P(s, d.me)!.name : ours ?? pn;
-      const other = d.face || ours ? names : [...(h.pics ?? []).map((x) => x.n.replace(/\s*\(?\d+\)?$/, '')).filter((x) => !names.some((n) => norm(n) === norm(x))), ...lines(FACES_FAMOUS)];
-      d.right = right; d.co = shuffle([right, ...shuffle([...new Set(other)].filter((x) => norm(x) !== norm(right)), r).slice(0, 5)], r); break;
+      const other = d.face || ours || pic?.g ? names : [...(h.pics ?? []).map((x) => x.n.replace(/\s*\(?\d+\)?$/, '')).filter((x) => !names.some((n) => norm(n) === norm(x))), ...lines(FACES_FAMOUS)];
+      d.right = right; const no = shuffle([...new Set(other)].filter((x) => norm(x) !== norm(right)), r); d.co = d.trap ? no.slice(0, 6) : shuffle([right, ...no.slice(0, 5)], r); break;
     }
     case 'whats': {
       const all = whatsList(h.own.whats ?? ''), i = Number(draw(h, 'wa', all.map((_, k) => String(k)), 1, r)[0]), m = all[i];
@@ -188,7 +190,7 @@ export function next(f: Full, now: number, r: Rnd) {
   const more = () => { if (g.r + 1 < g.n && !(g.k === 'milio' && d.end)) { g.r++; begin(f, now, r); } else finish(f); };
   if (isQuiz(g.k) && g.st === 'q') {
     // the average of the team counts, so a big team has no advantage. The person in the picture / message doesn't count.
-    const in_ = [...new Set([...live(s).map((p) => p.id), ...Object.keys(g.ans)])].filter((id) => id !== d.me), got = (id: Pid) => (g.ans[id]?.v === d.right ? g.ans[id].p : 0);
+    const in_ = [...new Set([...live(s).map((p) => p.id), ...Object.keys(g.ans)])].filter((id) => id !== d.me), got = (id: Pid) => (d.trap ? -(g.ans[id]?.p ?? 0) : g.ans[id]?.v === d.right ? g.ans[id].p : 0);
     s.teams.forEach((_, t) => { const v = in_.filter((id) => P(s, id)?.team === t); if (v.length) g.gain[t] = Math.round(v.reduce((a, id) => a + got(id), 0) / v.length); });
     for (const id of in_) bonus(s, id, got(id));
     bank(s, g); return step(g, 'r', now);

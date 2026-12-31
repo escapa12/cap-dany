@@ -136,6 +136,12 @@ it('a picture of a guest is asked among guests, and they do not count', () => {
   const r = seeded(2); let f = act(party(8, r), null, { t: 'ctl', c: 'pics', a: [{ id: 'q', n: 'J3 2' }] }, 0, r); f = act(f, null, { t: 'ctl', c: 'start', a: 'pixels', b: 1 }, 0, r);
   const d = f.s.g!.d; expect(d.right).toBe('J3'); expect(d.me).toBe('p3'); expect(d.co.every((x: string) => /^J\d$/.test(x))).toBe(true);
 });
+it('trap: somebody who is not here, and answering costs points', () => {
+  const r = seeded(6); let f = act(party(8, r), null, { t: 'ctl', c: 'pics', a: [{ id: 'q', n: 'Absent', g: 1 }] }, 0, r); f = act(f, null, { t: 'ctl', c: 'start', a: 'pixels', b: 1 }, 0, r);
+  const g = f.s.g!, d = g.d; expect(d.trap).toBe(true); expect(d.co.length).toBe(6); expect(d.co).not.toContain('Absent');
+  const team0 = f.s.players.filter((p) => p.team === 0); for (const p of team0) f = act(f, p.id, { t: 'ans', x: g.x, v: d.co[0] }, 1000, r); f = act(f, null, { t: 'ctl', c: 'next' }, 2000, r);
+  expect(f.s.g!.gain).toEqual([-5, 0, 0]);
+});
 it('only two passes per turn', () => {
   const r = seeded(4); let f = act(party(6, r), null, { t: 'ctl', c: 'start', a: 'bomba' }, 0, r); f = act(f, null, { t: 'ctl', c: 'next' }, 1, r);
   const pass = () => { const g = f.s.g!; return act(f, g.d.who, { t: 'bomb', x: g.x, i: g.d.i, v: 'pass' }, 2, r); };

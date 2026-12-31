@@ -61,7 +61,7 @@ function Lobby({ h, s, url, act }: { h: Host; s: S; url: string; act: (a: Act) =
 function Guests({ act, now = '', onDone }: { act: (a: Act) => void; now?: string; onDone?: () => void }) {
   const [t, set] = useState(now), [msg, setMsg] = useState('');
   return <details class="card" open={!!onDone}><summary>📋 Llista de convidats i cares</summary><div class="stack tight"><p class="muted">Un nom per línia. Entre parèntesis, el nom que té a Som joves, i l'app hi posarà la seva cara.</p>
-    <label class="btn">📂 Carregar el fitxer de convidats<input type="file" accept=".json,application/json" hidden onChange={async (e) => { const el = e.currentTarget; try { const p = JSON.parse(await el.files![0].text()); if (p.capdany !== 1) throw 0; const pics = []; for (const x of p.pics ?? []) { await savePic(x.id, x.d); pics.push({ id: x.id, n: x.n }); } act({ t: 'ctl', c: 'pack', a: { ...p, pics } }); set(p.guests ?? t); setMsg(`Fet: ${Object.keys(p.faces ?? {}).length} cares i ${pics.length} fotos carregades.`); } catch { setMsg('Aquest fitxer no és una llista de convidats.'); } el.value = ''; }} /></label>{msg && <p class="card">{msg}</p>}
+    <label class="btn">📂 Carregar el fitxer de convidats<input type="file" accept=".json,application/json" hidden onChange={async (e) => { const el = e.currentTarget; try { const p = JSON.parse(await el.files![0].text()); if (p.capdany !== 1) throw 0; const pics = []; for (const x of p.pics ?? []) { await savePic(x.id, x.d); pics.push({ id: x.id, n: x.n, g: x.g }); } act({ t: 'ctl', c: 'pack', a: { ...p, pics } }); set(p.guests ?? t); setMsg(`Fet: ${Object.keys(p.faces ?? {}).length} cares i ${pics.length} fotos carregades.`); } catch { setMsg('Aquest fitxer no és una llista de convidats.'); } el.value = ''; }} /></label>{msg && <p class="card">{msg}</p>}
     <textarea rows={7} placeholder={'Anna\nJordi (Jordiet)'} value={t} onInput={(e) => set(e.currentTarget.value)} /><button class="btn main" disabled={!t.trim()} onClick={() => { act({ t: 'ctl', c: 'own', a: { guests: t } }); onDone?.(); }}>Desar la llista</button></div></details>;
 }
 /** Reads the faces from Som joves, if this browser is signed in there. */
@@ -122,18 +122,18 @@ function Duel({ h, s }: { h: Host; s: S }) {
   const sorted = g.st === 'r' ? [...ids].sort((a, b) => (d.res[b]?.score ?? -1e9) - (d.res[a]?.score ?? -1e9)) : ids;
   return <>{g.k !== 'mida' && <h1 class="mid">{D.emoji} {D.name}</h1>}{g.st === 'play' && Date.now() < d.at && <Count at={d.at} now={Date.now} />}{g.k === 'mida' && (g.st === 'r' || Date.now() >= d.at) && <Tags q={midaQ(d.pair)} />}{g.st === 'r' && g.k === 'mida' && <p class="mid xl">{midaQ(d.pair).target.name}: <b>{fmtSize(midaQ(d.pair).target.cm)}</b> · {midaQ(d.pair).ref.name}: {fmtSize(midaQ(d.pair).ref.cm)}</p>}<div class="watchers">{sorted.map((id) => <Watch key={id} s={s} pid={id} l={h.live[id]} now={Date.now} />)}</div>{g.st === 'r' && d.game === 'para' && <p class="mid">Calia parar a 20,27 s.</p>}</>;
 }
-const CELLS = [7, 10, 15, 22, 34, 0]; // squares across, one step every 5 s; 0 = the whole picture
+const CELLS = [7, 10, 15, 22, 34, 0], WHOLE = [9, 14, 21, 32, 50, 0]; // squares along the long side, one step every 5 s; 0 = clear. Whole photos have a smaller face, so they get more.
 function Pixels({ h, s }: { h: Host; s: S }) {
   const g = s.g!, d = g.d, cv = useRef<HTMLCanvasElement>(null), [im, setIm] = useState<HTMLImageElement | null>(null), [ko, setKo] = useState(false); useTick(250);
   useEffect(() => { let dead = false; (async () => { const p = d.face ? s.players.find((x) => x.id === d.me) : null, src = p ? faceOf(p.id, p.fv) : await getPic(d.id.slice(1)); if (!src) throw 0; const i = new Image(); i.src = src; await i.decode(); if (!dead) setIm(i); })().catch(() => setKo(true)); return () => { dead = true; }; }, []);
   const lv = g.st === 'r' ? 5 : Math.min(5, Math.floor((Date.now() - d.t0) / (LEVEL_S * 1000)));
   useEffect(() => {
-    const c = cv.current; if (!c || !im) return; const x = c.getContext('2d')!, N = c.width, k = N / Math.max(im.width, im.height), w = im.width * k, hh = im.height * k, n = CELLS[lv];
-    const full = document.createElement('canvas'); full.width = full.height = N; const f = full.getContext('2d')!; f.fillStyle = '#6a5b9a'; f.fillRect(0, 0, N, N); f.imageSmoothingQuality = 'high'; f.drawImage(im, (N - w) / 2, (N - hh) / 2, w, hh);
+    const c = cv.current; if (!c || !im) return; const N = 480, k = N / Math.max(im.width, im.height), w = d.face ? N : Math.round(im.width * k), hh = d.face ? N : Math.round(im.height * k), iw = im.width * k, ih = im.height * k, n = (d.face ? CELLS : WHOLE)[lv]; c.width = w; c.height = hh; const x = c.getContext('2d')!;
+    const full = document.createElement('canvas'); full.width = w; full.height = hh; const f = full.getContext('2d')!; f.fillStyle = '#6a5b9a'; f.fillRect(0, 0, w, hh); f.imageSmoothingQuality = 'high'; f.drawImage(im, (w - iw) / 2, (hh - ih) / 2, iw, ih);
     if (!n) { x.drawImage(full, 0, 0); return; }
     // real average of each square, so nothing leaks
-    const px = f.getImageData(0, 0, N, N).data, q = N / n;
-    for (let r = 0; r < n; r++) for (let a = 0; a < n; a++) { const y0 = Math.floor(r * q), y1 = Math.floor((r + 1) * q), x0 = Math.floor(a * q), x1 = Math.floor((a + 1) * q); let R = 0, G = 0, B = 0, m = 0; for (let y = y0; y < y1; y += 2) for (let z = x0; z < x1; z += 2) { const i = (y * N + z) * 4; R += px[i]; G += px[i + 1]; B += px[i + 2]; m++; } x.fillStyle = `rgb(${R / m},${G / m},${B / m})`; x.fillRect(x0, y0, x1 - x0, y1 - y0); }
+    const px = f.getImageData(0, 0, w, hh).data, q = N / n;
+    for (let r = 0; r * q < hh; r++) for (let a = 0; a * q < w; a++) { const y0 = Math.floor(r * q), y1 = Math.min(hh, Math.floor((r + 1) * q)), x0 = Math.floor(a * q), x1 = Math.min(w, Math.floor((a + 1) * q)); if (y1 <= y0 || x1 <= x0) continue; let R = 0, G = 0, B = 0, m = 0; for (let y = y0; y < y1; y += 2) for (let z = x0; z < x1; z += 2) { const i = (y * w + z) * 4; R += px[i]; G += px[i + 1]; B += px[i + 2]; m++; } x.fillStyle = `rgb(${R / m},${G / m},${B / m})`; x.fillRect(x0, y0, x1 - x0, y1 - y0); }
   }, [im, lv]);
   return ko ? <p class="mid">Aquesta imatge s'ha perdut. Passeu a la següent.</p> : <canvas ref={cv} class="pix" width={480} height={480} />;
 }
@@ -144,11 +144,11 @@ function Song({ s }: { s: S }) {
 }
 /** Six options: songs, pixelated faces, messages. */
 function Quiz({ h, s }: { h: Host; s: S }) {
-  const g = s.g!, d = g.d, end = g.st === 'r', by = Object.keys(g.ans).filter((id) => id !== d.me && g.ans[id].v === d.right).sort((a, b) => g.ans[b].p - g.ans[a].p);
+  const g = s.g!, d = g.d, end = g.st === 'r', by = Object.keys(g.ans).filter((id) => id !== d.me && (d.trap || g.ans[id].v === d.right)).sort((a, b) => g.ans[b].p - g.ans[a].p);
   return <div class="quiz"><div>{g.k === 'cancons' ? <Song s={s} /> : g.k === 'pixels' ? <Pixels h={h} s={s} /> : <blockquote class="wa">{d.msg}</blockquote>}</div>
-    <div class="stack">{!end && <h1>{g.k === 'cancons' ? 'Quina cançó és?' : g.k === 'pixels' ? 'Qui és?' : 'Qui ho ha escrit?'}</h1>}{end && <h1>{d.right}</h1>}
+    <div class="stack">{!end && <h1>{g.k === 'cancons' ? 'Quina cançó és?' : g.k === 'pixels' ? 'Qui és?' : 'Qui ho ha escrit?'}</h1>}{end && <h1>{d.trap ? <>🪤 Trampa! Era {d.right}</> : d.right}</h1>}
       {!end && <div class="opts">{d.co.map((c: string) => <span class="card">{c}</span>)}</div>}
-      {end && (by.length ? <><p>L'han encertat:</p><div class="chips">{by.map((id) => <Chip s={s} p={pl(s, id)}> +{g.ans[id].p}</Chip>)}</div><small>Per a l'equip compta la mitjana de tots els seus membres.</small></> : <p class="xl">Ningú. Quina vergonya.</p>)}
+      {end && (by.length ? <><p>{d.trap ? 'Hi han picat:' : 'L\'han encertat:'}</p><div class="chips">{by.map((id) => <Chip s={s} p={pl(s, id)}> {d.trap ? '−' : '+'}{g.ans[id].p}</Chip>)}</div><small>Per a l'equip compta la mitjana de tots els seus membres.</small></> : <p class="xl">{d.trap ? 'Ningú hi ha picat. Respecte.' : 'Ningú. Quina vergonya.'}</p>)}
       {end && g.k === 'cancons' && <small>Fragment d'iTunes · <a href={'https://music.apple.com/es/song/' + d.id} target="_blank">Escoltar-la sencera</a></small>}</div></div>;
 }
 function MilioTV({ s }: { s: S }) {

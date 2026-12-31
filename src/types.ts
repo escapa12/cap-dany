@@ -18,5 +18,5 @@ export interface S {
 export interface Own { words: string; questions: string; situations: string; /** «Name (nickname in Som joves)», one per line */ guests?: string; /** «Name: message», one per line */ whats?: string }
 export interface Porra { at: number; code: string; q: string[]; by: { name: string; a: string[] }[] }
 /** What stays on the host device. */
-export interface H { used: Record<string, string[]>; own: Own; porra: Porra | null; /** by player */ faces?: Record<Pid, string>; /** by nickname in Som joves */ app?: Record<string, string>; /** by guest name, from the guests file */ gf?: Record<string, string>; /** pictures for Pixelats (the images are in IndexedDB) */ pics?: { id: string; n: string }[] }
+export interface H { used: Record<string, string[]>; own: Own; porra: Porra | null; /** by player */ faces?: Record<Pid, string>; /** by nickname in Som joves */ app?: Record<string, string>; /** by guest name, from the guests file */ gf?: Record<string, string>; /** pictures for Pixelats (the images are in IndexedDB) */ pics?: { id: string; n: string; /** one of the group, even if not a guest */ g?: number }[] }
 export interface Full { s: S; h: H }
