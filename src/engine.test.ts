@@ -132,6 +132,10 @@ it('bet: 25–75 % of the points, won or lost', () => {
   expect(f.s.teams.map((t) => t.pts)).toEqual([70, 5, 0]);
 });
 it('question banks are complete', () => { for (const l of MIL.flat()) expect(new Set(l.split('|')).size, l).toBe(5); for (const l of BETS) expect(new Set(l.split('|')).size, l).toBe(6); });
+it('a picture of a guest is asked among guests, and they do not count', () => {
+  const r = seeded(2); let f = act(party(8, r), null, { t: 'ctl', c: 'pics', a: [{ id: 'q', n: 'J3 2' }] }, 0, r); f = act(f, null, { t: 'ctl', c: 'start', a: 'pixels', b: 1 }, 0, r);
+  const d = f.s.g!.d; expect(d.right).toBe('J3'); expect(d.me).toBe('p3'); expect(d.co.every((x: string) => /^J\d$/.test(x))).toBe(true);
+});
 it('only two passes per turn', () => {
   const r = seeded(4); let f = act(party(6, r), null, { t: 'ctl', c: 'start', a: 'bomba' }, 0, r); f = act(f, null, { t: 'ctl', c: 'next' }, 1, r);
   const pass = () => { const g = f.s.g!; return act(f, g.d.who, { t: 'bomb', x: g.x, i: g.d.i, v: 'pass' }, 2, r); };

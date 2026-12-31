@@ -153,9 +153,12 @@ function begin(f: Full, now: number, r: Rnd) {
       // half people, half pictures, as long as there are both
       const left = (l: string[]) => l.filter((x) => !(h.used.px ?? []).includes(x)), a = left(here), b = left(pics);
       const it = draw(h, 'px', a.length && b.length ? (r() < 0.5 ? a : b) : a.length || b.length ? [...a, ...b] : [...here, ...pics], 1, r)[0];
-      d.id = it; d.me = it[0] === 'p' ? it.slice(1) : null;
-      const right = d.me ? P(s, d.me)!.name : h.pics!.find((x) => 'x' + x.id === it)!.n;
-      const other = d.me ? s.players.map((p) => p.name) : [...(h.pics ?? []).map((x) => x.n), ...lines(FACES_FAMOUS)];
+      d.id = it; d.face = it[0] === 'p'; // a player's own face, or a picture
+      // a picture of somebody in the room («Anna 2.jpg») plays like their face: same decoys, and they don't count
+      const pn = d.face ? '' : h.pics!.find((x) => 'x' + x.id === it)!.n.replace(/\s*\(?\d+\)?$/, ''), names = [...new Set([...s.players.map((p) => p.name), ...(s.guests ?? [])])], ours = names.find((n) => norm(n) === norm(pn));
+      d.me = d.face ? it.slice(1) : s.players.find((p) => ours && norm(p.name) === norm(ours))?.id ?? null;
+      const right = d.face ? P(s, d.me)!.name : ours ?? pn;
+      const other = d.face || ours ? names : [...(h.pics ?? []).map((x) => x.n.replace(/\s*\(?\d+\)?$/, '')).filter((x) => !names.some((n) => norm(n) === norm(x))), ...lines(FACES_FAMOUS)];
       d.right = right; d.co = shuffle([right, ...shuffle([...new Set(other)].filter((x) => norm(x) !== norm(right)), r).slice(0, 5)], r); break;
     }
     case 'whats': {
