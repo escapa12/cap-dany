@@ -45,48 +45,6 @@ Qui té més números de fer-se influencer als cinquanta?
 Qui conduiria millor un tractor?
 Qui et colaria a la cua del súper sense vergonya?
 `.trim();
-export const FAMOUS = `
-Pep Guardiola en una roda de premsa
-Johan Cruyff explicant futbol
-Joan Laporta celebrant un títol
-Rosalía
-Shakira
-Julio Iglesias
-Raphael
-Enrique Iglesias
-Rafa Nadal
-Fernando Alonso queixant-se del cotxe
-Arnold Schwarzenegger
-Darth Vader
-Gollum
-Yoda
-Homer Simpson
-Mickey Mouse
-Chewbacca
-Shrek
-En Goku fent un kame-hame-ha
-Doraemon
-La veu del metro
-La veu del GPS quan t'equivoques
-Un locutor de ràdio cantant un gol
-Un capellà en una missa eterna
-Un porter de discoteca
-Un venedor de cotxes de segona mà
-Una àvia que et veu massa prim
-Un turista anglès a Lloret
-Un cambrer argentí
-Un professor de ioga
-Un influencer fent un unboxing
-Un cunyat parlant de vins
-Un nen que no vol marxar del parc
-Un àrbitre discutint amb un entrenador
-L'home del temps en plena tempesta
-Un concursant plorant en un reality
-Un gos que veu una pilota
-Un gat a les cinc del matí
-Una mosca atrapada en un got
-Una cafetera vella
-`.trim();
 /** Decoys for Pixelats: only names. */
 export const FACES_FAMOUS = `
 Leo Messi
@@ -116,52 +74,20 @@ Albert Einstein
 Frida Kahlo
 Salvador Dalí
 `.trim();
-export const SONGS = `
-Boig per tu
-L'Empordà
-Bon dia
-Jenifer
-Corren
-La flama
-Coti x coti
-El Virolai
-El Cant del Barça
-Els Segadors
-Cumpleaños feliz
-La Macarena
-Aserejé
-Bailando
-Despacito
-La Bamba
-Waka Waka
-Hips Don't Lie
-La camisa negra
-Mediterráneo
-Hijo de la luna
-Paquito el chocolatero
-La barbacoa
-El tractor amarillo
-Y viva España
-Bohemian Rhapsody
-We Will Rock You
-Billie Jean
-Dancing Queen
-Wonderwall
-Imagine
-Yellow Submarine
-Baby Shark
-Barbie Girl
-Never Gonna Give You Up
-All I Want for Christmas Is You
-Last Christmas
-Fum, fum, fum
-El noi de la mare
-El dimoni escuat
-Jingle Bells
-Feliz Navidad
-Eye of the Tiger
-I Will Survive
-Zombie
+/** Al revés: traditional sayings, only if a team doesn't write enough. */
+export const PHRASES = `
+Qui no té feina, el gat pentina
+De mica en mica s'omple la pica
+Qui dia passa, any empeny
+Per Nadal, cada ovella al seu corral
+A la taula i al llit, al primer crit
+Roda el món i torna al Born
+Déu n'hi do, quin fred que fa
+Setze jutges d'un jutjat mengen fetge
+Qui té gana somia pans
+Tal faràs, tal trobaràs
+On hi ha pèl hi ha alegria
+Bon vent i barca nova
 `.trim();
 export const SITUATIONS = `
 Arribes dues hores tard i tots t'estan esperant. Què dius?

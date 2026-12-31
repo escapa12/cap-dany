@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { act, answered, cardOf, GAMES, guestList, newFull, ORDER, P, tick, waiting } from './engine';
 import { lines, IMPOSTOR, PORRA } from './bank/altres';
+import { BETS, MIL } from './bank/tancat';
 import { WORDS } from './bank/paraules';
 import type { Full, GameId } from './types';
 
@@ -16,9 +17,9 @@ function answer(f: Full, id: string, r: () => number): any {
   switch (g.k + '/' + g.st) {
     case 'majoria/q': return pick(f.s.players).id;
     case 'cancons/q': case 'pixels/q': case 'whats/q': return pick(d.co);
-    case 'imita/play': return { c: pick(d.co), p: pick(d.po) };
-    case 'reves/play': return { c: pick(d.co) };
-    case 'imita/rec': case 'reves/rec': return 1;
+    case 'milio/q': return pick([d.ok, d.ok, d.ok, 0, -1]);
+    case 'reves/play': return pick([0, 1, 3, 5]);
+    case 'reves/rec': case 'reves/try': return 1;
     case 'excusa/write': return 'text de ' + id;
     case 'excusa/vote': return pick(d.texts.map((x: any, i: number) => ({ x, i })).filter(({ x }: any) => P(f.s, x.pid)!.team !== P(f.s, id)!.team)).i;
     case 'impostor/vote': return pick(d.speak.filter((x: string) => x !== id));
@@ -77,7 +78,7 @@ for (const k of ORDER) for (const n of [2, 3, 7, 14]) it(`${GAMES[k].name}: a wh
       const same = act(f, g.d.who, { t: 'bomb', x: g.x, i: 1, v: 'ok' }, now, r); expect(same).toBe(f); // old card
       f = tick(f, f.s.on, now + 61000, r); expect(f.s.g!.gain[g.d.team]).toBe(1); continue;
     }
-    if (g.k === 'duels' && g.st === 'play') { g.d.champs.forEach((id: string | null, i: number) => { if (id) f = act(f, id, { t: 'duel', x: g.x, score: i, txt: 'x' }, now, r); }); expect(f.s.g!.st).toBe('r'); continue; }
+    if ((g.k === 'duels' || g.k === 'mida') && g.st === 'play') { g.d.champs.forEach((id: string | null, i: number) => { if (id) f = act(f, id, { t: 'duel', x: g.x, score: i, txt: 'x' }, now, r); }); expect(f.s.g!.st).toBe('r'); continue; }
     if (g.k === 'porra' && g.st === 'write') { f = act(f, 'p1', { t: 'ans', x: g.x, v: PORRA.map(() => 'a') }, now, r); }
     const w = waiting(f.s);
     if (!w.length) { f = act(f, null, { t: 'ctl', c: 'next', a: g.x }, now, r); continue; }
@@ -103,6 +104,34 @@ it('quiz: sooner is better, one try, and the team average counts', () => {
   say(a, d.right, 1000); say(b, d.right, 12000); say(c, bad, 1000); say(c, d.right, 1500); say(e, d.right, 26000); say(h, bad, 100); say(i, bad, 27000);
   expect(f.s.g!.st).toBe('r'); expect(f.s.g!.gain).toEqual([4, 1, 0]); // (5+3)/2, (0+1)/2 rounded, 0
 });
+it('al revés: never your own phrase, each phrase once', () => {
+  const r = seeded(21); let f = act(party(9, r), null, { t: 'ctl', c: 'start', a: 'reves', b: 3 }, 0, r); expect(f.s.g!.n).toBe(9);
+  for (const p of f.s.players) for (let i = 0; i < 3; i++) f = act(f, p.id, { t: 'phrase', x: f.s.g!.x, v: `equip ${p.team} frase ${i}` }, 1, r);
+  const seen: string[] = [];
+  while (f.s.g) { const g = f.s.g, d = g.d; if (g.st === 'rec') { seen.push(d.txt); expect(d.txt.startsWith('equip ' + d.from)).toBe(true); expect(d.from).not.toBe(d.team); expect(P(f.s, d.reader)!.team).toBe(d.from); expect(P(f.s, d.who)!.team).toBe(d.team); }
+    if (g.st === 'r') { expect(g.gain[d.team]).toBe(3); f = act(f, null, { t: 'ctl', c: 'next' }, 2, r); continue; }
+    for (const id of waiting(f.s)) if (f.s.g?.x === g.x) f = act(f, id, { t: 'ans', x: g.x, v: g.st === 'play' ? 3 : 1 }, 2, r); }
+  expect(seen.length).toBe(9); expect(new Set(seen).size).toBe(9);
+});
+it('milionari: safe levels, lifelines only from your own team', () => {
+  const r = seeded(31); let f = act(party(9, r), null, { t: 'ctl', c: 'start', a: 'milio' }, 0, r); f = act(f, null, { t: 'ctl', c: 'next' }, 1, r);
+  const who = (t: number) => f.s.g!.d.t[t].who as string, say = (id: string, v: number) => { f = act(f, id, { t: 'ans', x: f.s.g!.x, v }, 2, r); };
+  const mate = f.s.players.find((p) => p.team === 0 && p.id !== who(0))!.id, x = f.s.g!.x;
+  expect(act(f, who(0), { t: 'life', x, k: 'tel', to: who(1) }, 2, r)).toBe(f);
+  f = act(f, who(0), { t: 'life', x, k: 'tel', to: mate }, 2, r); f = act(f, mate, { t: 'help', x, v: 2 }, 2, r); expect(f.s.g!.d.t[0].tel.v).toBe(2);
+  expect(act(f, who(1), { t: 'help', x, v: 1 }, 2, r)).toBe(f);
+  f = act(f, who(0), { t: 'life', x, k: 'ff' }, 2, r); expect(f.s.g!.d.t[0].hide).not.toContain(f.s.g!.d.ok); expect(act(f, who(0), { t: 'life', x, k: 'ff' }, 2, r)).toBe(f);
+  for (let i = 0; i < 10; i++) { const d = f.s.g!.d; say(who(0), d.ok); if (i <= 4) say(who(1), i < 4 ? d.ok : (d.ok + 1) % 4); if (i <= 5) say(who(2), i < 5 ? d.ok : -1); expect(f.s.g!.st).toBe('r'); if (i < 9) f = act(f, null, { t: 'ctl', c: 'next' }, 3, r); }
+  expect(f.s.g!.gain).toEqual([10, 3, 5]); expect(f.s.teams.map((t) => t.pts)).toEqual([10, 3, 5]);
+});
+it('bet: 25–75 % of the points, won or lost', () => {
+  const r = seeded(8); let f = party(6, r); [40, 10, 0].forEach((n, t) => { f = act(f, null, { t: 'ctl', c: 'pts', a: t, b: n }, 0, r); }); f = act(f, null, { t: 'ctl', c: 'start', a: 'aposta' }, 0, r);
+  const m = (t: number) => f.s.players.find((p) => p.team === t)!.id; expect(act(f, m(0), { t: 'bet', x: f.s.g!.x, v: 80 }, 1, r)).toBe(f);
+  [75, 50, 25].forEach((v, t) => { f = act(f, m(t), { t: 'bet', x: f.s.g!.x, v, lock: true }, 1, r); }); expect(f.s.g!.st).toBe('q');
+  f = act(f, m(0), { t: 'tpick', x: f.s.g!.x, v: f.s.g!.d.ok }, 2, r); f = act(f, m(1), { t: 'tpick', x: f.s.g!.x, v: (f.s.g!.d.ok + 1) % 4 }, 2, r); f = act(f, null, { t: 'ctl', c: 'next' }, 3, r);
+  expect(f.s.teams.map((t) => t.pts)).toEqual([70, 5, 0]);
+});
+it('question banks are complete', () => { for (const l of MIL.flat()) expect(new Set(l.split('|')).size, l).toBe(5); for (const l of BETS) expect(new Set(l.split('|')).size, l).toBe(6); });
 it('only two passes per turn', () => {
   const r = seeded(4); let f = act(party(6, r), null, { t: 'ctl', c: 'start', a: 'bomba' }, 0, r); f = act(f, null, { t: 'ctl', c: 'next' }, 1, r);
   const pass = () => { const g = f.s.g!; return act(f, g.d.who, { t: 'bomb', x: g.x, i: g.d.i, v: 'pass' }, 2, r); };

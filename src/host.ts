@@ -1,6 +1,6 @@
 // The host device (the screen everybody looks at) owns the game. State in localStorage, voice notes in IndexedDB: a reload loses nothing.
 import { chan, type Chan } from './net';
-import { act, counts, guestList, newFull, tick, type Act } from './engine';
+import { act, counts, GAMES, guestList, newFull, tick, type Act } from './engine';
 import { decode } from './audio';
 import { setFace } from './faces';
 import type { Full, Pid } from './types';
@@ -33,6 +33,8 @@ export class Host {
   private id = Math.random().toString(36).slice(2); private timer = 0; private last = 0; private ints: number[] = [];
 
   constructor(f: Full | null) {
+    // a game that this version no longer has, or has changed
+    const g = f?.s.g; if (f && g && (!GAMES[g.k] || (g.k === 'reves' && !g.d.ph))) { f.s.g = null; f.s.phase = 'menu'; }
     this.full = f ?? withKept(newFull(newCode())); this.full.s.cnt = counts(this.full); this.save(); this.faces();
     this.main = chan('cd-' + this.full.s.code, (m) => {
       if (m.t === 'hi' && typeof m.pid === 'string') { this.beat(m.pid); this.line(m.pid); this.soon(); }

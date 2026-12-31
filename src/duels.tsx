@@ -1,7 +1,9 @@
 // The five live tests. The champion plays on the phone and reports ~3 times a second; the screen draws it.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { S, Pid } from './types';
-import { DUELS, LEAD } from './engine';
+import { duelDef, LEAD } from './engine';
+import { MidaPlay, MidaWatch } from './mida/Mida';
+import { fmtSize, midaQ } from './mida/mida';
 import { sfx, unlock } from './audio';
 import { Face, pl, tcol, useTick } from './ui';
 
@@ -36,9 +38,10 @@ export function Count({ at: t0, now }: { at: number; now: () => number }) {
   return <div class="count" key={s}>{s > 3 ? '👀' : s > 0 ? s : 'Va!'}</div>;
 }
 interface Pr { seed: number; t0: number; now: () => number; live: (d: any, force?: boolean) => void; done: (score: number, txt: string) => void }
-export function Play({ game, ...p }: { game: string } & Pr) {
+export function Play({ game, pair, ...p }: { game: string; pair?: string } & Pr) {
   useTick(100); const G = { raims: Raims, cava: Cava, para: Para, esquiva: Esquiva, tempo: Tempo }[game]!;
-  if (p.now() < p.t0) return <div class="stack mid"><p>{DUELS.find((d) => d.id === game)!.how}</p><Count at={p.t0} now={p.now} /></div>;
+  if (p.now() < p.t0) return <div class="stack mid"><p>{duelDef(game).how}</p><Count at={p.t0} now={p.now} /></div>;
+  if (game === 'mida') { const real = midaQ(pair!).target.cm; return <MidaPlay id={pair!} left={p.t0 + 30000 - p.now()} onLive={(cm) => p.live({ cm })} onLock={(cm) => { p.live({ cm }, true); const pct = Math.round((cm / real - 1) * 100); p.done(-Math.abs(Math.log(cm / real)) * 1000, pct === 0 ? 'Clavat!' : `${fmtSize(cm)} (${pct > 0 ? '+' : '−'}${Math.abs(pct)} %)`); }} />; }
   return <G {...p} />;
 }
 function Raims({ seed, t0, now, live, done }: Pr) {
@@ -97,7 +100,8 @@ export function Watch({ s, pid, l, now }: { s: S; pid: Pid; l: any; now: () => n
       {d.game === 'tempo' && bar(n / 8, '🥁 ' + n + '/8', <div class={'mdrum' + (busy && b < 4 ? ' b' + (b % 2) : '')}><span key={n} class={n && busy ? 'hit' : ''}>🥁</span><b>{busy && b < 4 ? b + 1 : n}</b></div>)}
       {d.game === 'para' && <div class="huge">{l?.stop ? '✋' : e < 0 ? '0,00' : e < 4000 ? secs(e) : '⏳'}</div>}
       {d.game === 'esquiva' && <svg class="arena" viewBox={`0 0 ${W} ${HH}`}>{live && !res && <Corks cs={cs} t={Math.max(0, e / 1000)} />}<g style={{ transform: `translate(${l?.x ?? 50}px, ${l?.y ?? 75}px)`, transition: 'transform .33s linear' }}><text y="3.4" font-size="9.5" text-anchor="middle">{l?.dead || res ? '💥' : '🥂'}</text></g></svg>}
-      <b class="res">{res ? (d.game === 'para' && live ? 'Parat!' : res.txt) : live ? ' ' : 'No ha acabat'}</b>
+      {d.game === 'mida' && <MidaWatch id={d.pair} cm={l?.cm} end={!live} />}
+      <b class="res">{res ? ((d.game === 'para' || d.game === 'mida') && live ? 'Parat!' : res.txt) : live ? ' ' : 'No ha acabat'}</b>
     </div>
   );
 }

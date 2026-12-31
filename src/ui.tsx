@@ -34,8 +34,8 @@ export function Scores({ s, gain }: { s: S; gain?: number[] }) {
   return <div class="scores">{s.teams.map((t, i) => <div key={i} style={tcol(s, i)}><span>{t.emoji} {t.name}</span><b>{t.pts}</b>{!!gain?.[i] && <em key={gain.join() + s.g?.x}>{gain[i] > 0 ? '+' : '−'}{Math.abs(gain[i])}</em>}</div>)}</div>;
 }
 const NEXT: Record<string, string> = {
-  'majoria/q': 'Tancar la votació', 'cancons/q': 'Revelar', 'pixels/q': 'Revelar', 'whats/q': 'Revelar', 'bomba/ready': 'Començar el torn', 'bomba/play': 'Acabar el torn', 'duels/pick': 'Començar el duel', 'duels/play': 'Acabar el duel',
-  'imita/rec': 'Tancar els enregistraments', 'reves/rec': 'Tancar els enregistraments', 'imita/play': 'Revelar', 'reves/play': 'Revelar', 'excusa/write': 'Tancar i votar',
+  'majoria/q': 'Tancar la votació', 'cancons/q': 'Revelar', 'pixels/q': 'Revelar', 'whats/q': 'Revelar', 'bomba/ready': 'Començar el torn', 'bomba/play': 'Acabar el torn', 'mida/pick': 'Començar', 'mida/play': 'Acabar', 'milio/pick': 'Primera pregunta', 'milio/q': 'Tancar i revelar', 'aposta/bet': 'Tancar les apostes', 'aposta/q': 'Revelar', 'duels/pick': 'Començar el duel', 'duels/play': 'Acabar el duel',
+  'reves/write': 'Tancar les frases', 'reves/rec': 'Saltar', 'reves/try': 'Saltar', 'reves/play': 'Tancar la votació', 'excusa/write': 'Tancar i votar',
   'excusa/vote': 'Tancar la votació', 'impostor/word': 'Votar', 'impostor/vote': 'Tancar la votació', 'impostor/guess': 'Tancar', 'porra/write': 'Segellar la porra',
 };
 /** Buttons of the presenter: the same on the screen and on their phone. */
@@ -43,11 +43,11 @@ export function Controls({ s, act }: { s: S; act: (a: Act) => void }) {
   const [sure, setSure] = useState(false), g = s.g;
   useEffect(() => { if (sure) { const t = setTimeout(() => setSure(false), 3000); return () => clearTimeout(t); } }, [sure]);
   if (!g) return null;
-  const last = g.st === 'r' && g.r + 1 >= g.n && !(['imita', 'reves'].includes(g.k) && g.d.i + 1 < g.d.order.length);
+  const last = g.st === 'r' && (g.r + 1 >= g.n || (g.k === 'milio' && g.d.end));
   return (
     <div class="ctl">
       <button class="btn ghost" onClick={() => { if (sure) act({ t: 'ctl', c: 'quit' }); setSure(!sure); }}>{sure ? 'Segur?' : 'Plegar'}</button>
-      {g.end && !['bomba', 'duels'].includes(g.k) && <button class="btn ghost" onClick={() => act({ t: 'ctl', c: 'time' })}>+30 s</button>}
+      {g.end && !['bomba', 'duels', 'mida'].includes(g.k) && <button class="btn ghost" onClick={() => act({ t: 'ctl', c: 'time' })}>+30 s</button>}
       <button class="btn main" onClick={() => act({ t: 'ctl', c: 'next', a: g.x })}>{g.st === 'r' ? (last ? 'Tornar al menú' : 'Següent') : NEXT[g.k + '/' + g.st]} ▶</button>
     </div>
   );
@@ -62,7 +62,7 @@ export function Menu({ s, act }: { s: S; act: (a: Act) => void }) {
           <div class={'card game' + (open === k ? ' open' : '')} key={k}>
             <button onClick={() => { setOpen(open === k ? null : k); setN(G.n); }}><i>{G.emoji}</i><span><b>{G.name}</b><small>{done ? '✓ Jugat · ' : ''}{G.when}</small></span></button>
             {open === k && <div class="stack tight"><p>{G.how}</p>{G.fora && <p><b>No dona punts.</b></p>}{none && <p class="warn card">{k === 'whats' ? 'Falten missatges: s\'afegeixen a ⚙️, a la pantalla.' : 'Falten cares: que la gent es faci la foto, o afegiu-ne a ⚙️.'}</p>}
-              {!['imita', 'porra'].includes(k) && <div class="row"><span class="grow">{k === 'bomba' ? 'Torns per equip' : 'Rondes'}</span><button class="btn sq" onClick={() => setN(Math.max(1, n - 1))}>−</button><b class="num">{n}</b><button class="btn sq" onClick={() => setN(Math.min(20, n + 1))}>+</button></div>}
+              {k !== 'porra' && <div class="row"><span class="grow">{k === 'bomba' ? 'Torns per equip' : k === 'reves' ? 'Frases per equip' : k === 'milio' ? 'Preguntes' : 'Rondes'}</span><button class="btn sq" onClick={() => setN(Math.max(1, n - 1))}>−</button><b class="num">{n}</b><button class="btn sq" onClick={() => setN(Math.min(20, n + 1))}>+</button></div>}
               <button class="btn main" disabled={none} onClick={() => act({ t: 'ctl', c: 'start', a: k, b: n })}>Jugar ▶</button></div>}
           </div>
         );

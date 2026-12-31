@@ -7,5 +7,6 @@ Vite + Preact + TS, sense base de dades. Tot en català. Repo públic: cap broma
 - `src/audio.ts`: gravació → µ-law 16 kHz mono en trossos de 32 KB. El so només arrenca dins un toc (iOS).
 - `src/duels.tsx`: proves en directe. `Screen.tsx` / `Phone.tsx`: pantalles. Bancs a `src/bank/`.
 - `src/faces.ts`: cares. Mai al repo: les de Som joves es llegeixen amb la sessió d'aquell navegador (mateix origen) i, com les fotos, es guarden a la pantalla (`h.faces`) i s'envien pel canal de cada mòbil. La llista de convidats també és només de la pantalla.
+- `src/bank/tancat.ts`: preguntes de Milionari i de l'aposta, codificades perquè l'Arnau també juga: no ensenyar-les ni al xat ni en commits. `src/mida/`: dibuixos copiats de som-joves. `src/music.ts`: fragments d'iTunes en directe, res desat.
 - Provar: `npm test`, `npm run build`, i `npx vite preview` amb `/?local#/pantalla` i altres pestanyes a `/?local#/CODI`.
 - Push a `main` = desplegament (GitHub Pages via Actions).
