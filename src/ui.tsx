@@ -16,6 +16,8 @@ export function Clock({ end, now, onSec }: { end?: number; now: () => number; on
   return <span class={'clock' + (s <= 10 ? ' hot' : '')}>{s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : s}</span>;
 }
 export const tcol = (s: S, t: number | undefined) => ({ '--tc': s.teams[t ?? -1]?.color ?? '#a69fc0' }) as any;
+/** Face of somebody on the guest list, before they join. */
+export function GuestFace({ s, n }: { s: S; n: string }) { const [, d] = useState(0); useEffect(() => onFace(() => d((x) => x + 1)), []); const f = faceOf('g:' + n, s.gfv?.[n]); return f ? <img src={f} alt="" draggable={false} /> : <i>{n[0]}</i>; }
 /** The face if there is one, else the emoji. */
 export function Face({ p, big }: { p?: Player; big?: boolean }) {
   const [, d] = useState(0); useEffect(() => onFace(() => d((x) => x + 1)), []); const f = p && faceOf(p.id, p.fv);

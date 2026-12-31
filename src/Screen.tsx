@@ -4,7 +4,7 @@ import qrcode from 'qrcode-generator';
 import { dropPic, forget, getPic, Host, savePic, saved } from './host';
 import { playSong, primeMusic, stopSong, warmMusic } from './music';
 import { LOCAL } from './net';
-import { best, duelDef, GAMES, isDuel, isQuiz, SAFE, stake, LEVEL_S, ranking, type Act } from './engine';
+import { best, duelDef, GAMES, isDuel, isQuiz, SAFE, stake, LEVEL_S, MISS, ranking, type Act } from './engine';
 import { play, reversed, running, sfx, unlock } from './audio';
 import { Bars, Chip, Face, Clock, Controls, Menu, pl, Ready, Scores, tcol, TeamsEdit, useSub, useTick } from './ui';
 import { Count, Watch } from './duels';
@@ -58,12 +58,12 @@ function Live({ h, onNew }: { h: Host; onNew: () => void }) {
 function Lobby({ h, s, url, act }: { h: Host; s: S; url: string; act: (a: Act) => void }) {
   const n = s.players.length, ph = s.players.filter((p) => p.phone).length;
   return <div class="lobby"><div class="stack mid"><QR url={url} /><div>Escaneja o entra a<br /><b>{url.replace(/^https?:\/\//, '')}</b></div><div class="bigcode">{s.code}</div></div>
-    <div class="stack">{!s.guests?.length && <Guests act={act} />}<h2>{n ? `${n} ${n === 1 ? 'persona' : 'persones'} a la sala` : 'Encara no hi ha ningú'}</h2><AppFaces h={h} act={act} /><TeamsEdit s={s} act={act} /><button class="btn main xl" disabled={ph < 2} onClick={() => act({ t: 'ctl', c: 'menu' })}>Comencem ▶</button></div></div>;
+    <div class="stack">{!h.full.h.gf && <Guests act={act} now={h.full.h.own.guests ?? ''} open={!n} />}<h2>{n ? `${n} ${n === 1 ? 'persona' : 'persones'} a la sala` : 'Encara no hi ha ningú'}</h2><AppFaces h={h} act={act} /><TeamsEdit s={s} act={act} /><button class="btn main xl" disabled={ph < 2} onClick={() => act({ t: 'ctl', c: 'menu' })}>Comencem ▶</button></div></div>;
 }
-function Guests({ act, now = '', onDone }: { act: (a: Act) => void; now?: string; onDone?: () => void }) {
+function Guests({ act, now = '', open, onDone }: { act: (a: Act) => void; now?: string; open?: boolean; onDone?: () => void }) {
   const [t, set] = useState(now), [msg, setMsg] = useState('');
-  return <details class="card" open={!!onDone}><summary>📋 Llista de convidats i cares</summary><div class="stack tight"><p class="muted">Un nom per línia. Entre parèntesis, el nom que té a Som joves, i l'app hi posarà la seva cara.</p>
-    <label class="btn">📂 Carregar el fitxer de convidats<input type="file" accept=".json,application/json" hidden onChange={async (e) => { const el = e.currentTarget; try { const p = JSON.parse(await el.files![0].text()); if (p.capdany !== 1) throw 0; const pics = []; for (const x of p.pics ?? []) { await savePic(x.id, x.d); pics.push({ id: x.id, n: x.n, g: x.g }); } act({ t: 'ctl', c: 'pack', a: { ...p, pics } }); set(p.guests ?? t); setMsg(`Fet: ${Object.keys(p.faces ?? {}).length} cares i ${pics.length} fotos carregades.`); } catch { setMsg('Aquest fitxer no és una llista de convidats.'); } el.value = ''; }} /></label>{msg && <p class="card">{msg}</p>}
+  return <details class="card" open={open || !!onDone}><summary>📋 Llista de convidats i cares</summary><div class="stack tight"><p class="muted">Un nom per línia. Entre parèntesis, el nom que té a Som joves, i l'app hi posarà la seva cara.</p>
+    <label class="btn main">📂 Carregar el fitxer de convidats<input type="file" accept=".json,application/json" hidden onChange={async (e) => { const el = e.currentTarget; try { const p = JSON.parse(await el.files![0].text()); if (p.capdany !== 1) throw 0; const pics = []; for (const x of p.pics ?? []) { await savePic(x.id, x.d); pics.push({ id: x.id, n: x.n, g: x.g }); } act({ t: 'ctl', c: 'pack', a: { ...p, pics } }); set(p.guests ?? t); setMsg(`Fet: ${Object.keys(p.faces ?? {}).length} cares i ${pics.length} fotos carregades.`); } catch { setMsg('Aquest fitxer no és una llista de convidats.'); } el.value = ''; }} /></label>{msg && <p class="card">{msg}</p>}
     <textarea rows={7} placeholder={'Anna\nJordi (Jordiet)'} value={t} onInput={(e) => set(e.currentTarget.value)} /><button class="btn main" disabled={!t.trim()} onClick={() => { act({ t: 'ctl', c: 'own', a: { guests: t } }); onDone?.(); }}>Desar la llista</button></div></details>;
 }
 /** Reads the faces from Som joves, if this browser is signed in there. */
@@ -104,9 +104,9 @@ function Stage({ h, s }: { h: Host; s: S }) {
       {isQuiz(g.k) && <Quiz h={h} s={s} key={g.r} />}
       {k === 'reves/write' && <><h1 class="q">Cada equip escriu {d.each} {d.each === 1 ? 'frase' : 'frases'} al mòbil</h1><p class="mid">Versos de cançons o dites catalanes. Les haurà de dir al revés un rival.</p><div class="chips mid">{s.teams.map((t, i) => s.players.some((p) => p.phone && p.team === i) && <span class="chip" style={tcol(s, i)}>{t.emoji} {t.name}: <b>{d.ph[i].length} de {d.each}</b></span>)}</div></>}
       {g.k === 'reves' && g.st !== 'write' && <Reves h={h} s={s} key={g.r} />}
-      {k === 'excusa/write' && <><h1 class="q">{d.sit}</h1><p class="mid">Escriuen dues persones per equip. La resta podeu ajudar o molestar.</p></>}
-      {k === 'excusa/vote' && <><h2 class="q">{d.sit}</h2><div class="texts">{d.texts.map((x: any, i: number) => <div class="card"><b>{i + 1}</b> {x.t}</div>)}</div></>}
-      {k === 'excusa/r' && <><h2 class="q">{d.sit}</h2>{d.none ? <p class="mid xl">No hi ha prou respostes per votar. Silenci administratiu.</p> : <div class="texts">{d.texts.map((x: any, i: number) => ({ ...x, n: d.votes[i] ?? 0 })).sort((a: any, b: any) => b.n - a.n).map((x: any) => <div class="card" style={tcol(s, pl(s, x.pid)?.team)}><b>{x.n} {x.n === 1 ? 'vot' : 'vots'}</b> {x.t}<div><Chip s={s} p={pl(s, x.pid)} /></div></div>)}</div>}</>}
+      {k === 'excusa/write' && <><h1 class="q">{d.sit}</h1><p class="mid xl">{d.writers.map((w: string, i: number) => <>{i > 0 && ' contra '}<span class="star"><Face p={pl(s, w)} big /> <b>{nm(w)}</b></span></>)}</p>{d.judge && <p class="mid">⚖️ Jutge: <b>{nm(d.judge)}</b></p>}</>}
+      {k === 'excusa/vote' && <><h2 class="q">{d.sit}</h2><div class="texts">{d.texts.map((x: any, i: number) => <div class="card"><b>{'AB'[i]}</b> {x.t}</div>)}</div><p class="mid xl">⚖️ <b>{nm(d.judge)}</b> ha de triar.</p></>}
+      {k === 'excusa/r' && <><h2 class="q">{d.sit}</h2>{!d.texts.length ? <p class="mid xl">Ningú no ha escrit res. Silenci administratiu.</p> : <div class="texts">{d.texts.map((x: any, i: number) => <div class="card" style={{ ...tcol(s, pl(s, x.pid)?.team), opacity: i === d.win ? 1 : 0.55 }}>{i === d.win && <b>🏆 Guanya!</b>} {x.t}<div><Chip s={s} p={pl(s, x.pid)} /></div></div>)}</div>}{d.win === null && d.texts.length > 0 && <p class="mid">El jutge no s'ha mullat. Zero punts.</p>}</>}
       {k === 'impostor/word' && <><h1 class="q">Mira el mòbil. {d.imp.length > 1 ? 'Dues persones no saben' : 'Algú no sap'} la paraula.</h1><p class="mid">En aquest ordre, digueu <b>una sola paraula</b> que hi tingui relació. Feu-ne dues voltes i voteu.</p><ol class="chips mid">{d.speak.map((id: string, i: number) => <Chip s={s} p={pl(s, id)}><small> {i + 1}</small></Chip>)}</ol></>}
       {k === 'impostor/vote' && <h1 class="q">Qui dissimula? Voteu al mòbil.</h1>}
       {k === 'impostor/guess' && <><h1 class="q">Enxampat: {d.caught.map(nm).join(' i ')}!</h1><p class="mid">Última oportunitat: si endevina la paraula, salva l'honor.</p></>}
@@ -146,11 +146,12 @@ function Song({ s }: { s: S }) {
 }
 /** Six options: songs, pixelated faces, messages. */
 function Quiz({ h, s }: { h: Host; s: S }) {
-  const g = s.g!, d = g.d, end = g.st === 'r', by = Object.keys(g.ans).filter((id) => id !== d.me && (d.trap || g.ans[id].v === d.right)).sort((a, b) => g.ans[b].p - g.ans[a].p);
+  const g = s.g!, d = g.d, end = g.st === 'r', by = Object.keys(g.ans).filter((id) => id !== d.me && g.ans[id].v === d.right).sort((a, b) => g.ans[b].p - g.ans[a].p);
   return <div class="quiz"><div>{g.k === 'cancons' ? <Song s={s} /> : g.k === 'pixels' ? <Pixels h={h} s={s} /> : <blockquote class="wa">{d.msg}</blockquote>}</div>
     <div class="stack">{!end && <h1>{g.k === 'cancons' ? 'Quina cançó és?' : g.k === 'pixels' ? 'Qui és?' : 'Qui ho ha escrit?'}</h1>}{end && <h1>{d.trap ? <>🪤 Trampa! Era {d.right}</> : d.right}</h1>}
-      {!end && <div class="opts">{d.co.map((c: string) => <span class="card">{c}</span>)}</div>}
-      {end && (by.length ? <><p>{d.trap ? 'Hi han picat:' : 'L\'han encertat:'}</p><div class="chips">{by.map((id) => <Chip s={s} p={pl(s, id)}> {d.trap ? '−' : '+'}{g.ans[id].p}</Chip>)}</div><small>Per a l'equip compta la mitjana de tots els seus membres.</small></> : <p class="xl">{d.trap ? 'Ningú hi ha picat. Respecte.' : 'Ningú. Quina vergonya.'}</p>)}
+      {!end && <div class="opts">{d.co.map((c: string) => <span class={'card' + (d.no?.includes(c) ? ' gone' : '')}>{c}</span>)}</div>}
+      {g.k === 'pixels' && <>{!end && d.lock !== null && <p class="xl">🔒 <b>{s.teams[d.lock].name}</b>, bloquejats fins que un altre equip ho provi.</p>}{end && <p class="xl">{d.win ? <span class="star"><Face p={pl(s, d.win.pid)} big /> <b>{pl(s, d.win.pid)?.name}</b>&nbsp;+{d.win.p}</span> : d.trap ? 'Avui no hi és.' : 'Ningú. Quina vergonya.'}</p>}{d.tries.length > 0 && <div class="chips">{d.tries.map((x: any) => <Chip s={s} p={pl(s, x.pid)}> ha dit {x.v} · −{MISS}</Chip>)}</div>}</>}
+      {end && g.k !== 'pixels' && (by.length ? <><p>L'han encertat:</p><div class="chips">{by.map((id) => <Chip s={s} p={pl(s, id)}> +{g.ans[id].p}</Chip>)}</div><small>Per a l'equip compta la mitjana de tots els seus membres.</small></> : <p class="xl">Ningú. Quina vergonya.</p>)}
       {end && g.k === 'cancons' && <small>Fragment d'iTunes · <a href={'https://music.apple.com/es/song/' + d.id} target="_blank">Escoltar-la sencera</a></small>}</div></div>;
 }
 function MilioTV({ s }: { s: S }) {
@@ -190,6 +191,7 @@ function Settings({ h, url, act, close, onNew }: { h: Host; url: string; act: (a
   const [o, setO] = useState<Own>(h.full.h.own), s = h.full.s;
   return <div class="modal" onClick={(e) => { if (e.target === e.currentTarget) close(); }}><div class="card stack"><div class="row"><h2 class="grow">Configuració</h2><button class="btn sq" aria-label="Tancar" onClick={close}>✕</button></div>
     <div class="row wrap"><div class="qrs"><QR url={url} /></div><div>Per entrar tard: <b>{s.code}</b><br /><small>{url.replace(/^https?:\/\//, '')}</small></div></div>
+    <a class="btn" target="_blank" href={LOCAL ? url : `${base}?prova#/${s.code}`}>🧪 Obrir un mòbil de prova (cada pestanya, una persona)</a>
     <h3>Coses nostres</h3><p class="muted">Bromes del grup, una per línia. Només es guarden en aquest dispositiu i surten barrejades amb la resta. No les obris si vols jugar net.</p>
     {OWN.map(([k, l, ph]) => <details><summary>{l}{o[k] ? ` (${o[k]!.split('\n').filter((x) => x.trim()).length})` : ''}</summary><textarea aria-label={l} rows={3} placeholder={ph} value={o[k] ?? ''} onInput={(e) => setO({ ...o, [k]: e.currentTarget.value })} /></details>)}
     <button class="btn main" onClick={() => { const { guests: _, ...rest } = o; act({ t: 'ctl', c: 'own', a: rest }); close(); }}>Desar</button>

@@ -5,7 +5,8 @@ import { faceOf, setFace } from './faces';
 import { BUILD, update } from './version';
 import type { Pid, S } from './types';
 
-const store = LOCAL ? sessionStorage : localStorage; // ?local: each tab is a different person
+export const TEST = new URLSearchParams(location.search).has('prova'); // ?prova: each tab is a different person, over the real network
+const store = LOCAL || TEST ? sessionStorage : localStorage;
 export const myId = (): Pid => { let id = store.getItem('capdany-id'); if (!id) { id = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join(''); store.setItem('capdany-id', id); } return id; };
 export const me0 = (): { name: string; emoji: string } => { try { return JSON.parse(store.getItem('capdany-me') ?? '') } catch { return { name: '', emoji: '' }; } };
 export const saveMe = (m: { name: string; emoji: string }) => store.setItem('capdany-me', JSON.stringify(m));
@@ -20,7 +21,7 @@ export class Client {
       // the message that took the least time to arrive gives the best clock
       this.skew = Math.max(this.skew, m.now - Date.now()); this.at = Date.now(); this.s = m.s; this.want(); this.draw();
     }, (ok) => { this.up = ok; if (ok) this.hi(); this.draw(); });
-    this.own = chan(`cd-${code}-${this.pid}`, (m) => { if (m.t === 'f') setFace(m.id, m.v, m.d); if (m.t !== 'ok') return; const i = this.q.findIndex((x) => x.id === m.id); if (i < 0) return; const [x] = this.q.splice(i, 1); x.ok?.(); this.flush(); this.draw(); }, (ok) => { if (ok) this.flush(); });
+    this.own = chan(`cd-${code}-${this.pid}`, (m) => { if (m.t === 'hey') { this.wantAt = 0; this.want(); } if (m.t === 'f') { for (const x of m.l) setFace(x.id, x.v, x.d); this.draw(); } if (m.t !== 'ok') return; const i = this.q.findIndex((x) => x.id === m.id); if (i < 0) return; const [x] = this.q.splice(i, 1); x.ok?.(); this.flush(); this.draw(); }, (ok) => { if (ok) { this.wantAt = 0; this.want(); this.flush(); } });
     this.ints = [window.setInterval(() => this.hi(), 8000), window.setInterval(() => this.flush(), 1500), window.setInterval(() => this.draw(), 1000)];
     document.addEventListener('visibilitychange', this.back);
   }
@@ -30,7 +31,7 @@ export class Client {
   private draw() { this.subs.forEach((f) => f()); }
   private wantAt = 0;
   /** asks for the faces it doesn't have yet */
-  private want() { const ids = this.s!.players.filter((p) => p.fv && !faceOf(p.id, p.fv)).map((p) => p.id); if (!ids.length || Date.now() - this.wantAt < 4000) return; this.wantAt = Date.now(); this.own.send({ t: 'want', ids }); }
+  private want() { if (!this.s) return; const s = this.s, joined = s.players.some((p) => p.id === this.pid), ids = [...(joined ? s.players.filter((p) => p.fv && !faceOf(p.id, p.fv)).map((p) => p.id) : Object.entries(s.gfv ?? {}).filter(([n, v]) => !faceOf('g:' + n, v)).map(([n]) => 'g:' + n))]; if (!ids.length || Date.now() - this.wantAt < 4000) return; this.wantAt = Date.now(); this.own.send({ t: 'want', ids }); }
   private hi() { this.main.send({ t: 'hi', pid: this.pid }); }
   now() { return Date.now() + (Number.isFinite(this.skew) ? this.skew : 0); }
   get lost() { return !!this.s && Date.now() - this.at > 13000; }

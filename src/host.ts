@@ -1,6 +1,6 @@
 // The host device (the screen everybody looks at) owns the game. State in localStorage, voice notes in IndexedDB: a reload loses nothing.
 import { chan, type Chan } from './net';
-import { act, counts, GAMES, guestList, newFull, tick, type Act } from './engine';
+import { act, counts, GAMES, guestFaces, guestList, newFull, tick, type Act } from './engine';
 import { decode } from './audio';
 import { setFace } from './faces';
 import { BUILD } from './version';
@@ -52,7 +52,12 @@ export class Host {
   private kept = '';
   private save() { try { localStorage.setItem(SAVE, JSON.stringify(this.full)); const { own, pics, app, gf } = this.full.h, k = JSON.stringify({ own, pics, app, gf }); if (k !== this.kept) { this.kept = k; localStorage.setItem(KEPT, k); } } catch { /* full */ } }
   private set(f: Full) { if (f === this.full) return; if (f.s.g?.x !== this.full.s.g?.x && f.s.g?.st !== 'r') this.live = {}; /* the result keeps the last picture */ f.s.cnt = counts(f); this.full = f; this.faces(); this.save(); this.soon(); this.draw(); }
-  private faces() { for (const p of this.full.s.players) { const d = this.full.h.faces?.[p.id]; if (d && p.fv) setFace(p.id, p.fv, d); } }
+  private gkey: unknown[] = []; private gf: Record<string, string> = {};
+  private faces() {
+    const h = this.full.h, key = [h.own.guests, Object.values(h.gf ?? {}).join('').length, Object.values(h.app ?? {}).join('').length];
+    if (key.some((x, i) => x !== this.gkey[i])) { this.gkey = key; this.gf = guestFaces(h); }
+    this.full.s.gfv = Object.fromEntries(Object.entries(this.gf).map(([n, d]) => [n, d.length])); for (const [n, d] of Object.entries(this.gf)) setFace('g:' + n, d.length, d);
+    for (const p of this.full.s.players) { const d = this.full.h.faces?.[p.id]; if (d && p.fv) setFace(p.id, p.fv, d); } }
   do(a: Act) { this.set(act(this.full, null, a, Date.now())); }
 
   private push() { clearTimeout(this.timer); this.timer = 0; this.last = Date.now(); this.main.send({ t: 's', h: this.id, now: Date.now(), b: BUILD, s: this.full.s }); }
@@ -64,13 +69,21 @@ export class Host {
     const c = chan(`cd-${this.full.s.code}-${pid}`, (m) => {
       this.beat(pid);
       if (m.t === 'l') { this.live[pid] = m.d; this.draw(); return; }
-      if (m.t === 'want' && Array.isArray(m.ids)) { for (const id of m.ids.slice(0, 40)) { const p = this.full.s.players.find((x) => x.id === id), d = this.full.h.faces?.[id]; if (p?.fv && d) c.send({ t: 'f', id, v: p.fv, d }); } return; }
+      if (m.t === 'want' && Array.isArray(m.ids)) {
+        // several faces per message: 17 phones arriving at once must not go over the messages-per-second limit
+        let l: { id: string; v: number; d: string }[] = [], size = 0; const go = () => { if (l.length) c.send({ t: 'f', l }); l = []; size = 0; };
+        for (const id of m.ids.slice(0, 60)) {
+          const p = this.full.s.players.find((x) => x.id === id), g = String(id).startsWith('g:') ? this.gf[id.slice(2)] : undefined, d = g ?? this.full.h.faces?.[id], v = g ? g.length : p?.fv;
+          if (d && v) { if (size + d.length > 150000) go(); l.push({ id, v, d }); size += d.length; }
+        }
+        go(); return;
+      }
       if (m.t !== 'a' || typeof m.id !== 'string') return;
       // answers are resent until acknowledged: do each one only once
       const d = this.done.get(pid) ?? []; this.done.set(pid, d);
       if (!d.includes(m.id)) { d.push(m.id); if (d.length > 60) d.shift(); if (m.a.t === 'part') this.part(pid, m.a); else this.set(act(this.full, pid, m.a, Date.now())); }
       c.send({ t: 'ok', id: m.id });
-    });
+    }, (ok) => { if (ok) c.send({ t: 'hey' }); });
     this.lines.set(pid, c);
   }
   private part(pid: Pid, a: { x: number; k: string; i: number; n: number; b: string }) {

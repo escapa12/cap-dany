@@ -13,7 +13,7 @@ export interface Game {
 /** What every phone sees. */
 export interface S {
   code: string; players: Player[]; teams: Team[]; pres: Pid | null; phase: 'lobby' | 'menu' | 'game' | 'final';
-  g: Game | null; log: { k: GameId; pts: number[] }[]; /** connected phones */ on: Pid[]; /** names to pick when joining */ guests?: string[]; /** teams are made: they can choose their name */ mixed?: boolean; /** what there is to play with: messages, pictures */ cnt?: { whats: number; pixels: number };
+  g: Game | null; log: { k: GameId; pts: number[] }[]; /** connected phones */ on: Pid[]; /** names to pick when joining */ guests?: string[]; /** guests with a face → version of it */ gfv?: Record<string, number>; /** teams are made: they can choose their name */ mixed?: boolean; /** what there is to play with: messages, pictures */ cnt?: { whats: number; pixels: number };
 }
 export interface Own { words: string; questions: string; situations: string; /** «Name (nickname in Som joves)», one per line */ guests?: string; /** «Name: message», one per line */ whats?: string }
 export interface Porra { at: number; code: string; q: string[]; by: { name: string; a: string[] }[] }

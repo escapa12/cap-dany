@@ -21,7 +21,7 @@ function answer(f: Full, id: string, r: () => number): any {
     case 'reves/play': return pick([0, 1, 3, 5]);
     case 'reves/rec': case 'reves/try': return 1;
     case 'excusa/write': return 'text de ' + id;
-    case 'excusa/vote': return pick(d.texts.map((x: any, i: number) => ({ x, i })).filter(({ x }: any) => P(f.s, x.pid)!.team !== P(f.s, id)!.team)).i;
+    case 'excusa/vote': return 0;
     case 'impostor/vote': return pick(d.speak.filter((x: string) => x !== id));
     case 'impostor/guess': return pick(d.opts);
   }
@@ -139,8 +139,22 @@ it('a picture of a guest is asked among guests, and they do not count', () => {
 it('trap: somebody who is not here, and answering costs points', () => {
   const r = seeded(6); let f = act(party(8, r), null, { t: 'ctl', c: 'pics', a: [{ id: 'q', n: 'Absent', g: 1 }] }, 0, r); f = act(f, null, { t: 'ctl', c: 'start', a: 'pixels', b: 1 }, 0, r);
   const g = f.s.g!, d = g.d; expect(d.trap).toBe(true); expect(d.co.length).toBe(6); expect(d.co).not.toContain('Absent');
-  const team0 = f.s.players.filter((p) => p.team === 0); for (const p of team0) f = act(f, p.id, { t: 'ans', x: g.x, v: d.co[0] }, 1000, r); f = act(f, null, { t: 'ctl', c: 'next' }, 2000, r);
-  expect(f.s.g!.gain).toEqual([-5, 0, 0]);
+  const m = (t: number) => f.s.players.find((p) => p.team === t)!.id, say = (t: number, v: string) => act(f, m(t), { t: 'ans', x: g.x, v }, 1000, r);
+  f = say(0, d.co[0]); expect(say(0, d.co[1])).toBe(f); expect(say(1, d.co[0])).toBe(f); f = say(1, d.co[1]); f = say(0, d.co[2]); f = act(f, null, { t: 'ctl', c: 'next' }, 2000, r);
+  expect(f.s.g!.gain).toEqual([-4, -2, 0]); expect(f.s.teams.map((t) => t.pts)).toEqual([0, 0, 0]);
+});
+it('pixelats: the first right answer ends the round', () => {
+  const r = seeded(6); let f = act(party(8, r), null, { t: 'ctl', c: 'pics', a: [{ id: 'q', n: 'Rosalía' }] }, 0, r); f = act(f, null, { t: 'ctl', c: 'start', a: 'pixels', b: 1 }, 0, r);
+  const g = f.s.g!, m = f.s.players.find((p) => p.team === 1)!; f = act(f, m.id, { t: 'ans', x: g.x, v: 'Rosalía' }, 6000, r);
+  expect(f.s.g!.st).toBe('r'); expect(f.s.g!.gain).toEqual([0, 4, 0]);
+});
+it('l\'excusa: 6 rounds, 4 per team, and the judge is from the third team', () => {
+  const r = seeded(12); let f = act(party(17, r), null, { t: 'ctl', c: 'start', a: 'excusa' }, 0, r); const n = [0, 0, 0], who: string[] = []; let k = 0;
+  while (f.s.g) { const g = f.s.g, d = g.d, T = (id: string) => P(f.s, id)!.team;
+    if (g.st === 'write') { k++; expect(new Set([...d.writers.map(T), T(d.judge)]).size).toBe(3); d.writers.forEach((w: string) => { n[T(w)]++; who.push(w); }); for (const w of d.writers) f = act(f, w, { t: 'ans', x: g.x, v: 'x' + w }, 1, r); continue; }
+    if (g.st === 'vote') { f = act(f, d.judge, { t: 'ans', x: g.x, v: 1 }, 1, r); expect(f.s.g!.gain.reduce((a, b) => a + b)).toBe(3); }
+    f = act(f, null, { t: 'ctl', c: 'next' }, 1, r); }
+  expect(k).toBe(6); expect(n).toEqual([4, 4, 4]); expect(new Set(who).size).toBe(12);
 });
 it('only two passes per turn', () => {
   const r = seeded(4); let f = act(party(6, r), null, { t: 'ctl', c: 'start', a: 'bomba' }, 0, r); f = act(f, null, { t: 'ctl', c: 'next' }, 1, r);
